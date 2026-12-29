@@ -16,3 +16,7 @@ scale: 0.65
 flap:
   idle-seconds: 3.0
   moving-seconds: 1.2
+
+# In first person, a gliding wearer sees their own wings at the sides of the
+# screen. true hides them from the wearer only, in every camera view, while gliding.
+hide-own-while-gliding: false

@@ -59,6 +59,28 @@ final class WingPose {
         return m.scale(0.9375f).rotateY((float) -Math.PI);
     }
 
+    /**
+     * The same tilt and bank the game gives a gliding player's body.
+     *
+     * @param ticks how long the player has been gliding
+     * @param bank  angle between where they look and where they move, in radians
+     */
+    static Matrix4f gliding(int ticks, float pitch, float bank) {
+        float amount = Math.min(1f, ticks * ticks / 100f);
+        return new Matrix4f().rotateX((float) Math.toRadians(amount * (-90f - pitch))).rotateY(bank);
+    }
+
+    /** Matches the game's own sum for how far a gliding body rolls in a turn. */
+    static float bank(double dx, double dz, double lookX, double lookZ) {
+        double move = Math.hypot(dx, dz);
+        double look = Math.hypot(lookX, lookZ);
+        if (move < 0.003 || look < 0.003) {
+            return 0f;
+        }
+        double dot = (dx * lookX + dz * lookZ) / (move * look);
+        return (float) (Math.signum(dx * lookZ - dz * lookX) * Math.acos(Math.min(1, Math.abs(dot))));
+    }
+
     /** The same tilt the game gives a swimming or crawling player's body. */
     static Matrix4f lying(float amount, boolean inWater, float pitch, boolean swimPose) {
         Matrix4f m = new Matrix4f();

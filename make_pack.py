@@ -1,6 +1,6 @@
 """Builds the DragonWings resource pack. The back wings' texture is the game's own dragon
 texture, referenced by name, so no Mojang artwork is copied into the pack."""
-import hashlib, json, os, random, shutil, subprocess, sys, zipfile
+import hashlib, json, os, random, shutil, sys, zipfile
 from PIL import Image
 out, zip_path = sys.argv[1], sys.argv[2]
 shutil.rmtree(out, ignore_errors=True)
@@ -55,11 +55,6 @@ for name, base in {"fur": (150, 98, 56), "cream": (226, 190, 146), "dark": (38, 
             n = rnd.choice((-9, -4, 0, 0, 4, 8)) if name != "dark" else 0
             im.putpixel((CELL[name][0] * 16 + x, CELL[name][1] * 16 + y), tuple(c + n for c in base) + (255,))
 p = os.path.join(out, 'assets/dragonwings/textures/item/teddy_backpack.png'); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p)
-# An elytra worn by a wing wearer uses this look instead of the normal one.
-put('assets/dragonwings/equipment/dragon_elytra.json', {"layers": {"wings": [{"texture": "dragonwings:dragon_elytra"}]}})
-tex = os.path.join(out, 'assets/dragonwings/textures/entity/equipment/wings/dragon_elytra.png')
-os.makedirs(os.path.dirname(tex), exist_ok=True)
-subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_elytra_texture.py'), tex], check=True)
 with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
     for d, _, fs in sorted(os.walk(out)):
         for f in sorted(fs):

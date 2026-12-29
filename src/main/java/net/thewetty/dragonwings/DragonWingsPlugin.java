@@ -51,6 +51,9 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         double phase;
         float bodyYaw;
         float swim;
+        float bank;
+        int glideTicks;
+        boolean hiddenFromSelf;
         double lastX;
         double lastZ;
 
@@ -117,7 +120,8 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
                 && p.getGameMode() != GameMode.SPECTATOR
                 && !p.hasPotionEffect(PotionEffectType.INVISIBILITY)
                 && p.getPose() != Pose.SLEEPING
-                && !DragonElytra.isElytra(p.getInventory().getChestplate());
+                // The backpack would stick through a real elytra. The wings replace it instead.
+                && (cosmeticOf(p) == Cosmetic.WINGS || !DragonElytra.isElytra(p.getInventory().getChestplate()));
     }
 
     private void update() {
@@ -145,8 +149,20 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
             for (Piece piece : wings.pieces) {
                 piece.display().setRotation(yaw, 0f);
             }
-            if (tick % STEP_TICKS == 0) {
-                animate(p, wings);
+            // A gliding body tilts quickly, so follow it every tick.
+            boolean gliding = p.isGliding();
+            wings.glideTicks = gliding ? wings.glideTicks + 1 : 0;
+            boolean hideOwn = gliding && getConfig().getBoolean("hide-own-while-gliding", false);
+            if (hideOwn != wings.hiddenFromSelf) {
+                wings.hiddenFromSelf = hideOwn;
+                if (hideOwn) {
+                    wings.pieces.forEach(piece -> p.hideEntity(this, piece.display()));
+                } else if (packLoaded.contains(p.getUniqueId())) {
+                    show(p, wings);
+                }
+            }
+            if (gliding || tick % STEP_TICKS == 0) {
+                animate(p, wings, gliding ? 1 : STEP_TICKS);
             }
         }
     }
@@ -161,6 +177,8 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         wings.lastX = p.getX();
         wings.lastZ = p.getZ();
         float head = p.getYaw();
+        var look = p.getLocation().getDirection();
+        wings.bank = WingPose.bank(dx, dz, look.getX(), look.getZ());
         if (p.isInsideVehicle()) {
             return wings.bodyYaw = p.getBodyYaw();
         }
@@ -208,7 +226,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
                 wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true));
             }
         }
-        animate(p, wings);
+        animate(p, wings, STEP_TICKS);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (packLoaded.contains(viewer.getUniqueId())) {
                 show(viewer, wings);
@@ -241,15 +259,16 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         return stack;
     }
 
-    private void animate(Player p, Wings wings) {
-        boolean moving = p.isSprinting() || !p.isOnGround();
+    private void animate(Player p, Wings wings, int ticks) {
+        boolean moving = p.isSprinting() || p.isGliding() || !p.isOnGround();
         double seconds = Math.max(0.4, getConfig().getDouble(moving ? "flap.moving-seconds" : "flap.idle-seconds", 2.0));
-        wings.phase += 2 * Math.PI * STEP_TICKS / (20.0 * seconds);
+        wings.phase += 2 * Math.PI * ticks / (20.0 * seconds);
         float scale = (float) getConfig().getDouble("scale", 0.65);
         boolean swimPose = p.getPose() == Pose.SWIMMING;
-        wings.swim = Math.clamp(wings.swim + (swimPose ? 0.09f : -0.09f) * STEP_TICKS, 0f, 1f);
+        wings.swim = Math.clamp(wings.swim + (swimPose ? 0.09f : -0.09f) * ticks, 0f, 1f);
         boolean spinning = p.isRiptiding();
-        var lying = WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), swimPose);
+        var lying = wings.glideTicks > 0 ? WingPose.gliding(wings.glideTicks, p.getPitch(), wings.bank)
+                : WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), swimPose);
         float height = (float) p.getHeight();
         for (Piece piece : wings.pieces) {
             piece.display().setInterpolationDelay(0);
