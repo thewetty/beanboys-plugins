@@ -1,0 +1,14 @@
+name: DragonWings
+version: 1.0.0
+main: net.thewetty.dragonwings.DragonWingsPlugin
+api-version: '26.3'
+description: Cosmetic Ender Dragon wings for named players only
+commands:
+  dragonwings:
+    description: Reload the DragonWings config or show its status
+    usage: /dragonwings <reload|status>
+    permission: dragonwings.admin
+permissions:
+  dragonwings.admin:
+    description: Reload and inspect DragonWings
+    default: op

@@ -1,0 +1,15 @@
+# Players who wear the wings, by exact name. Nobody can equip them in game.
+# A Bedrock player's name usually starts with a dot. Example: wearers: [SomeName, ".BedrockName"]
+wearers: []
+
+# Resource pack that holds the wing model. Leave url empty to send nothing.
+resource-pack:
+  url: ""
+  sha1: ""
+  prompt: "Accept to see Ender Dragon wings on this server."
+
+# Look and movement
+scale: 0.65
+flap:
+  idle-seconds: 3.0
+  moving-seconds: 1.2
