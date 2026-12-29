@@ -14,3 +14,5 @@ Files:
 Put the player names, the pack's download URL and its SHA-1 in `plugins/DragonWings/config.yml`.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+
+Also here: [DayCounter](daycounter/), a new day popup and corner day counter.

@@ -1,0 +1,29 @@
+# After editing, type "daycounter reload" in the console. No restart needed.
+
+# Added to the day number. 0 matches the day on the F3 screen.
+# To call today a different day, set this to (day you want - day on F3).
+day-offset: 0
+
+# The running counter in the top left corner. Only games that loaded the pack below can show it. Players can hide their own with /daycounter.
+counter:
+  enabled: true
+
+# The popup at sunrise. 20 ticks = 1 second.
+popup:
+  enabled: true
+  fade-in-ticks: 15
+  ticks-per-letter: 4
+  stay-ticks: 50
+  fade-out-ticks: 30
+
+# Typing sound, one click per letter. Volume 0 turns it off.
+sound:
+  key: minecraft:block.stone_button.click_on
+  volume: 0.5
+  pitch: 1.8
+
+# The small pack that puts the counter in the corner. Leave url empty to turn the counter off.
+resource-pack:
+  url: ""
+  sha1: ""
+  prompt: "Accept to see the day counter in the corner."

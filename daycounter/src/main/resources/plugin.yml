@@ -1,0 +1,13 @@
+name: DayCounter
+version: 1.1.0
+main: net.thewetty.daycounter.DayCounterPlugin
+api-version: '26.3'
+description: Typed-out popup each new day, plus an always-visible day counter
+commands:
+  daycounter:
+    description: Hide or show your day counter
+    usage: /daycounter
+permissions:
+  daycounter.admin:
+    description: Preview the popup and reload the config
+    default: op
