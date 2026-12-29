@@ -2,6 +2,9 @@
 # A Bedrock player's name usually starts with a dot. Example: wearers: [SomeName, ".BedrockName"]
 wearers: []
 
+# Players who wear the teddy bear backpack.
+teddy-backpack-wearers: []
+
 # Resource pack that holds the wing model. Leave url empty to send nothing.
 resource-pack:
   url: ""

@@ -26,6 +26,7 @@ import org.bukkit.entity.Pose;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -39,20 +40,29 @@ import org.bukkit.potion.PotionEffectType;
 public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     private static final int STEP_TICKS = 2;
 
+    private enum Cosmetic { WINGS, TEDDY }
+
+    /** side is 0 for the backpack, +1 or -1 for a wing piece. */
     private record Piece(ItemDisplay display, int side, boolean tip) {}
 
     private static final class Wings {
         final List<Piece> pieces = new ArrayList<>();
+        final Cosmetic kind;
         double phase;
         float bodyYaw;
+        float swim;
         double lastX;
         double lastZ;
+
+        Wings(Cosmetic kind) {
+            this.kind = kind;
+        }
     }
 
     private final Map<UUID, Wings> worn = new HashMap<>();
     /** Players whose game has loaded the pack. Only they are shown the wings. */
     private final Set<UUID> packLoaded = new HashSet<>();
-    private final Set<String> wearers = new HashSet<>();
+    private final Map<String, Cosmetic> wearers = new HashMap<>();
     private UUID packId;
     private int tick;
 
@@ -68,12 +78,15 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         List.copyOf(worn.keySet()).forEach(this::remove);
+        // The server saves players after plugins stop, so hand back normal elytras now.
+        Bukkit.getOnlinePlayers().forEach(DragonElytra::restoreAll);
     }
 
     private void loadSettings() {
         reloadConfig();
         wearers.clear();
-        getConfig().getStringList("wearers").forEach(n -> wearers.add(n.toLowerCase(Locale.ROOT)));
+        getConfig().getStringList("teddy-backpack-wearers").forEach(n -> wearers.put(n.toLowerCase(Locale.ROOT), Cosmetic.TEDDY));
+        getConfig().getStringList("wearers").forEach(n -> wearers.put(n.toLowerCase(Locale.ROOT), Cosmetic.WINGS));
         String sha1 = getConfig().getString("resource-pack.sha1", "");
         packId = UUID.nameUUIDFromBytes(("dragonwings:" + sha1).getBytes());
     }
@@ -94,17 +107,26 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
 
     // ---- wearing -------------------------------------------------------
 
+    private Cosmetic cosmeticOf(Player p) {
+        return wearers.get(p.getName().toLowerCase(Locale.ROOT));
+    }
+
     private boolean shouldWear(Player p) {
-        return wearers.contains(p.getName().toLowerCase(Locale.ROOT))
+        return cosmeticOf(p) != null
                 && !p.isDead()
                 && p.getGameMode() != GameMode.SPECTATOR
                 && !p.hasPotionEffect(PotionEffectType.INVISIBILITY)
-                && p.getPose() != Pose.SLEEPING;
+                && p.getPose() != Pose.SLEEPING
+                && !DragonElytra.isElytra(p.getInventory().getChestplate());
     }
 
     private void update() {
         tick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
+            boolean wearer = cosmeticOf(p) == Cosmetic.WINGS;
+            if (wearer || tick % 20 == 0) {
+                DragonElytra.refresh(p, wearer);
+            }
             Wings wings = worn.get(p.getUniqueId());
             if (!shouldWear(p)) {
                 if (wings != null) {
@@ -172,27 +194,18 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     }
 
     private Wings spawn(Player p) {
-        Wings wings = new Wings();
+        Wings wings = new Wings(cosmeticOf(p));
         wings.bodyYaw = p.getYaw();
         wings.lastX = p.getX();
         wings.lastZ = p.getZ();
         worn.put(p.getUniqueId(), wings);
-        for (int side : new int[] {1, -1}) {
-            for (boolean tip : new boolean[] {false, true}) {
-                String model = (tip ? "wing_tip_" : "wing_inner_") + (side > 0 ? "right" : "left");
-                ItemDisplay d = p.getWorld().spawn(p.getLocation(), ItemDisplay.class, e -> {
-                    e.setPersistent(false);
-                    e.setVisibleByDefault(false);
-                    e.setItemStack(item(model));
-                    e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                    e.setBillboard(Display.Billboard.FIXED);
-                    e.setTeleportDuration(1);
-                    e.setInterpolationDuration(STEP_TICKS);
-                    e.setViewRange(1.5f);
-                    e.setRotation(p.getBodyYaw(), 0f);
-                });
-                wings.pieces.add(new Piece(d, side, tip));
-                p.addPassenger(d);
+        if (wings.kind == Cosmetic.TEDDY) {
+            wings.pieces.add(new Piece(display(p, "teddy_backpack"), 0, false));
+        } else {
+            for (int side : new int[] {1, -1}) {
+                String name = side > 0 ? "right" : "left";
+                wings.pieces.add(new Piece(display(p, "wing_inner_" + name), side, false));
+                wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true));
             }
         }
         animate(p, wings);
@@ -204,6 +217,22 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         return wings;
     }
 
+    private static ItemDisplay display(Player p, String model) {
+        ItemDisplay d = p.getWorld().spawn(p.getLocation(), ItemDisplay.class, e -> {
+            e.setPersistent(false);
+            e.setVisibleByDefault(false);
+            e.setItemStack(item(model));
+            e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            e.setBillboard(Display.Billboard.FIXED);
+            e.setTeleportDuration(1);
+            e.setInterpolationDuration(STEP_TICKS);
+            e.setViewRange(1.5f);
+            e.setRotation(p.getBodyYaw(), 0f);
+        });
+        p.addPassenger(d);
+        return d;
+    }
+
     private static ItemStack item(String model) {
         ItemStack stack = new ItemStack(Material.PAPER);
         ItemMeta meta = stack.getItemMeta();
@@ -213,14 +242,22 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     }
 
     private void animate(Player p, Wings wings) {
-        boolean moving = p.isSprinting() || p.isGliding() || !p.isOnGround();
+        boolean moving = p.isSprinting() || !p.isOnGround();
         double seconds = Math.max(0.4, getConfig().getDouble(moving ? "flap.moving-seconds" : "flap.idle-seconds", 2.0));
         wings.phase += 2 * Math.PI * STEP_TICKS / (20.0 * seconds);
         float scale = (float) getConfig().getDouble("scale", 0.65);
+        boolean swimPose = p.getPose() == Pose.SWIMMING;
+        wings.swim = Math.clamp(wings.swim + (swimPose ? 0.09f : -0.09f) * STEP_TICKS, 0f, 1f);
+        boolean spinning = p.isRiptiding();
+        var lying = WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), swimPose);
+        float height = (float) p.getHeight();
         for (Piece piece : wings.pieces) {
             piece.display().setInterpolationDelay(0);
-            piece.display().setTransformationMatrix(WingPose.matrix(
-                    piece.side(), piece.tip(), wings.phase, moving ? 1.0 : 0.45, p.isSneaking(), scale));
+            boolean sneaking = p.getPose() == Pose.SNEAKING;
+            piece.display().setTransformationMatrix(wings.kind == Cosmetic.TEDDY
+                    ? WingPose.backpack(sneaking, height, lying)
+                    : WingPose.matrix(piece.side(), piece.tip(), wings.phase, moving ? 1.0 : 0.45,
+                            sneaking, height, lying, scale));
         }
     }
 
@@ -269,6 +306,16 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         remove(e.getPlayer().getUniqueId());
         packLoaded.remove(e.getPlayer().getUniqueId());
+        DragonElytra.restoreAll(e.getPlayer());
+    }
+
+    /** Dropped or left behind on death: the elytra goes back to its normal look. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onItemSpawn(ItemSpawnEvent e) {
+        ItemStack stack = e.getEntity().getItemStack();
+        if (DragonElytra.restore(stack)) {
+            e.getEntity().setItemStack(stack);
+        }
     }
 
     // ---- admin ---------------------------------------------------------

@@ -20,17 +20,21 @@ final class WingPose {
      * @param side  +1 for the right wing, -1 for the left
      * @param tip   true for the outer piece, false for the inner one
      * @param phase position in the flap cycle, in radians
+     * @param height the player's current hitbox height
+     * @param lying  how the game tips the body over while swimming or crawling
      */
     static Matrix4f matrix(int side, boolean tip, double phase, double strength,
-                           boolean sneaking, float scale) {
+                           boolean sneaking, float height, Matrix4f lying, float scale) {
         float flap = (float) (Math.sin(phase) * strength);
         float tipFlap = (float) (Math.sin(phase - 0.9) * strength);
 
-        // Displays ride at the top of the head, so come down to the shoulder blades.
-        float y = sneaking ? -0.50f : -0.55f;
+        // Shoulder blades, measured up from the feet of a standing player.
+        float y = sneaking ? 1.00f : 1.25f;
         float z = sneaking ? 0.32f : 0.17f;
 
-        Matrix4f m = new Matrix4f().rotateY((float) Math.PI).translate(side * 0.10f, y, z);
+        // Displays ride at the top of the hitbox, so come down to the feet first.
+        Matrix4f m = new Matrix4f().rotateY((float) Math.PI).translate(0, -height, 0)
+                .mul(lying).translate(side * 0.10f, y, z);
         if (sneaking) {
             m.rotateX((float) Math.toRadians(25));
         }
@@ -43,5 +47,27 @@ final class WingPose {
             m.rotateZ((float) Math.toRadians(-side * (48 - 6 * tipFlap)));
         }
         return m.scale(scale).rotateY((float) -Math.PI);
+    }
+
+    /** The teddy backpack, whose model is drawn around the wearer's neck. */
+    static Matrix4f backpack(boolean sneaking, float height, Matrix4f lying) {
+        Matrix4f m = new Matrix4f().rotateY((float) Math.PI).translate(0, -height, 0).mul(lying)
+                .translate(0, sneaking ? 1.20f : 1.406f, sneaking ? 0.0f : 0f);
+        if (sneaking) {
+            m.rotateX((float) Math.toRadians(28.6));
+        }
+        return m.scale(0.9375f).rotateY((float) -Math.PI);
+    }
+
+    /** The same tilt the game gives a swimming or crawling player's body. */
+    static Matrix4f lying(float amount, boolean inWater, float pitch, boolean swimPose) {
+        Matrix4f m = new Matrix4f();
+        if (amount > 0) {
+            m.rotateX((float) Math.toRadians(amount * (inWater ? -90f - pitch : -90f)));
+            if (swimPose) {
+                m.translate(0, -1f, 0.3f);
+            }
+        }
+        return m;
     }
 }
