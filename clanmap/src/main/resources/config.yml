@@ -1,0 +1,12 @@
+# After a change: find reload (console) or /find reload (ops).
+
+# What players with Xaero's map mods may use on this server.
+cave-map: false
+nether-cave-map: false
+entity-radar: false
+
+# How often positions are sent, in ticks (20 = one second).
+update-ticks: 10
+
+# Chosen once by the plugin. Xaero's World Map saves each player's explored map under it: don't change it.
+map-id: 0

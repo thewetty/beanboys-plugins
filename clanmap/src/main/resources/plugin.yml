@@ -1,0 +1,13 @@
+name: ClanMap
+version: 1.0.0
+main: net.thewetty.clanmap.ClanMapPlugin
+api-version: '26.3'
+description: Shows the boss and your clanmates on Xaero's maps, and /find for everyone else.
+softdepend: [BeanBank, BossNights]
+commands:
+  find:
+    description: Find the boss or a clanmate, or hide from the map
+    usage: /find <boss, a clanmate, off, hide or show>
+permissions:
+  clanmap.admin:
+    default: op
