@@ -37,3 +37,11 @@ clans:
 trade:
   # How close two players must be, in blocks. 0 means anywhere.
   max-distance: 0
+
+market:
+  # false closes the market. Players can still take back what they were selling.
+  enabled: true
+  # How many stacks one player can have for sale at a time.
+  max-per-player: 27
+  # Tell everyone in chat when something goes on sale (at most once every 2 minutes for each seller).
+  announce: true

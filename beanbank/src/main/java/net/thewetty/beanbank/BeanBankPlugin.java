@@ -54,7 +54,9 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
     }
 
     private Bank bank;
+    private Handover handover;
     private Trades trades;
+    private Market market;
     private final Map<UUID, Today> today = new HashMap<>();
     /** Clan names for the chat, which runs on another thread. */
     private final Map<UUID, String> clanNames = new ConcurrentHashMap<>();
@@ -74,14 +76,18 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
             return;
         }
         backup();
+        handover = new Handover(this);
         trades = new Trades(this);
-        Commands commands = new Commands(this, trades);
-        for (String name : List.of("bank", "pay", "clan", "cc", "trade")) {
+        market = new Market(this);
+        Commands commands = new Commands(this, trades, market);
+        for (String name : List.of("bank", "pay", "clan", "cc", "trade", "market")) {
             getCommand(name).setExecutor(commands);
             getCommand(name).setTabCompleter(commands);
         }
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(trades, this);
+        getServer().getPluginManager().registerEvents(handover, this);
+        getServer().getPluginManager().registerEvents(market, this);
         getServer().getScheduler().runTaskTimer(this, this::minute, 1200L, 1200L);
         getServer().getScheduler().runTaskTimer(this, this::backup, 72_000L, 72_000L);
     }
@@ -93,6 +99,9 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         }
         if (trades != null) {
             trades.cancelAll();
+        }
+        if (market != null) {
+            market.closeAll();
         }
         for (UUID u : List.copyOf(today.keySet())) {
             flush(u);
@@ -106,6 +115,10 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
 
     Bank bank() {
         return bank;
+    }
+
+    Handover handover() {
+        return handover;
     }
 
     private void backup() {
@@ -130,7 +143,7 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
             bank.meet(p.getUniqueId(), p.getName(), Math.max(0, getConfig().getLong("starting-money")));
             refreshClan(p.getUniqueId());
             // First of all, before the player can touch anything.
-            trades.recover(p, false);
+            handover.recover(p, false);
             Today t = load(p);
             today.put(p.getUniqueId(), t);
             long bonus = giveBonus(p, t);
@@ -149,7 +162,7 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
             bank.markSeen(p.getUniqueId());
             if (isNew) {
                 tell(p, "This server has its own money now. You have " + money(balance(p)) + ".");
-                tell(p, "/bank shows your money, /pay sends it, /trade swaps items, and /clan starts a team with a shared vault.");
+                tell(p, "/bank shows your money, /pay sends it, /trade swaps items, " + (market.isOpen() ? "/market is the shop, " : "") + "and /clan starts a team with a shared vault.");
             } else if (bonus > 0) {
                 tell(p, "Welcome back! " + money(bonus) + " for joining today. You have " + money(balance(p)) + ".");
             }
@@ -214,7 +227,7 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         return bonus;
     }
 
-    private static boolean plays(Player p) {
+    static boolean plays(Player p) {
         return p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE;
     }
 

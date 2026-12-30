@@ -37,6 +37,9 @@ final class Bank implements AutoCloseable {
     /** Items one player gives up and receives in a trade. It stays open until the player's own file has it. */
     record Delivery(String id, UUID player, List<Integer> slots, byte[] take, byte[] give) {}
 
+    /** A stack for sale. Its price and contents never change, so what a buyer sees is what they get. */
+    record Listing(long id, UUID seller, String sellerName, byte[] item, long price, long at) {}
+
     record Day(int minutes, int kills, boolean bonus) {}
 
     private final Connection db;
@@ -71,11 +74,14 @@ final class Bank implements AutoCloseable {
                     "invites(clan INTEGER NOT NULL, player TEXT NOT NULL, PRIMARY KEY(clan, player))",
                     "deliveries(id TEXT PRIMARY KEY, player TEXT NOT NULL, slots TEXT NOT NULL, take BLOB NOT NULL, give BLOB NOT NULL,"
                             + " at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)",
+                    "listings(id INTEGER PRIMARY KEY AUTOINCREMENT, seller TEXT NOT NULL, item BLOB NOT NULL, words TEXT NOT NULL,"
+                            + " price INTEGER NOT NULL CHECK(price>0), at INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'open', buyer TEXT)",
                     "daily(player TEXT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, kills INTEGER NOT NULL,"
                             + " bonus INTEGER NOT NULL, PRIMARY KEY(player, day))")) {
                 s.execute("CREATE TABLE IF NOT EXISTS " + table);
             }
             s.execute("CREATE INDEX IF NOT EXISTS ledger_account ON ledger(account, id)");
+            s.execute("CREATE INDEX IF NOT EXISTS listings_open ON listings(state, seller)");
             s.execute("CREATE INDEX IF NOT EXISTS deliveries_open ON deliveries(player, done)");
         } catch (SQLException e) {
             db.close();
@@ -272,7 +278,7 @@ final class Bank implements AutoCloseable {
     /** What others did to this player's money while they were away. */
     List<Entry> unseen(UUID player) {
         return all(Bank::entry, "SELECT * FROM ledger WHERE account=? AND id>(SELECT seen FROM accounts WHERE id=?)"
-                + " AND kind IN ('PAY', 'REWARD', 'CLAN', 'ADMIN') ORDER BY id", account(player), account(player));
+                + " AND kind IN ('PAY', 'REWARD', 'CLAN', 'ADMIN', 'MARKET') ORDER BY id", account(player), account(player));
     }
 
     void markSeen(UUID player) {
@@ -437,6 +443,51 @@ final class Bank implements AutoCloseable {
 
     void closeDelivery(String id) {
         run("UPDATE deliveries SET done=1 WHERE id=?", id);
+    }
+
+    // ---- market --------------------------------------------------------
+
+    enum Sort {
+        NEWEST("l.id DESC"), CHEAPEST("l.price, l.id"), NAME("l.words, l.price");
+
+        private final String sql;
+
+        Sort(String sql) {
+            this.sql = sql;
+        }
+    }
+
+    private static Listing listing(ResultSet r) throws SQLException {
+        return new Listing(r.getLong("id"), UUID.fromString(r.getString("seller")), r.getString("name"), r.getBytes("item"),
+                r.getLong("price"), r.getLong("at"));
+    }
+
+    private static final String LISTING = "SELECT l.*, a.name FROM listings l JOIN accounts a ON a.id='player:'||l.seller WHERE l.state='open'";
+
+    /** Open listings, one page at a time. seller and search may be null. */
+    List<Listing> listings(UUID seller, String search, Sort sort, int limit, int offset) {
+        return all(Bank::listing, LISTING + " AND (?1 IS NULL OR l.seller=?1) AND (?2 IS NULL OR instr(l.words, ?2)>0) ORDER BY "
+                + sort.sql + " LIMIT ?3 OFFSET ?4", seller, search, limit, offset);
+    }
+
+    Listing listing(long id) {
+        return one(Bank::listing, LISTING + " AND l.id=?", id);
+    }
+
+    int countListings(UUID seller, String search) {
+        return one(r -> r.getInt(1), "SELECT COUNT(*) FROM listings WHERE state='open' AND (?1 IS NULL OR seller=?1) AND (?2 IS NULL OR instr(words, ?2)>0)",
+                seller, search);
+    }
+
+    void addListing(UUID seller, byte[] item, String words, long price) {
+        run("INSERT INTO listings(seller, item, words, price, at) VALUES(?, ?, ?, ?, ?)", seller, item, words, price, System.currentTimeMillis());
+    }
+
+    /** Closes a listing, once. Call it inside the change that hands the item over. */
+    void closeListing(long id, UUID buyer) {
+        if (run("UPDATE listings SET state=?, buyer=? WHERE id=? AND state='open'", buyer == null ? "back" : "sold", buyer, id) != 1) {
+            throw new Refused("That is not for sale any more.");
+        }
     }
 
     // ---- backup --------------------------------------------------------

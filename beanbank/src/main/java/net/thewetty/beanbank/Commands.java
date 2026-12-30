@@ -23,10 +23,12 @@ final class Commands implements TabExecutor {
 
     private final BeanBankPlugin plugin;
     private final Trades trades;
+    private final Market market;
 
-    Commands(BeanBankPlugin plugin, Trades trades) {
+    Commands(BeanBankPlugin plugin, Trades trades, Market market) {
         this.plugin = plugin;
         this.trades = trades;
+        this.market = market;
     }
 
     private Bank bank() {
@@ -46,6 +48,7 @@ final class Commands implements TabExecutor {
                     case "clan" -> clan(p, args);
                     case "cc" -> clanChat(p, String.join(" ", args));
                     case "trade" -> trade(p, args);
+                    case "market" -> market(p, args);
                     default -> { }
                 }
             }
@@ -248,13 +251,47 @@ final class Commands implements TabExecutor {
         }
         Player other = Bukkit.getPlayerExact(args[0]);
         if (other == null && args[0].equalsIgnoreCase("claim")) {
-            trades.recover(p, true);
+            plugin.handover().recover(p, true);
             return;
         }
         if (other == null) {
             throw new Refused(args[0] + " is not online.");
         }
         trades.ask(p, other);
+    }
+
+    // ---- /market -------------------------------------------------------
+
+    private void market(Player p, String[] args) {
+        String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "" -> market.browse(p, null);
+            case "mine" -> market.mine(p);
+            case "search" -> {
+                if (args.length < 2) {
+                    throw new Refused("Use: /market search <word>");
+                }
+                market.browse(p, rest(args, 1).toLowerCase(Locale.ROOT));
+            }
+            case "sell" -> {
+                if (args.length == 1) {
+                    market.price(p, p.getInventory().getHeldItemSlot());
+                } else if (args.length == 2) {
+                    market.sell(p, p.getInventory().getHeldItemSlot(), p.getInventory().getItemInMainHand(), amount(args[1]));
+                } else {
+                    throw new Refused("Use: /market sell <price>, with the items in your hand. The price is for the whole stack.");
+                }
+            }
+            case "claim" -> plugin.handover().recover(p, true);
+            case "remove" -> {
+                if (!p.hasPermission("beanbank.admin") || args.length != 2) {
+                    throw new Refused("Use /market mine to take back something you are selling.");
+                }
+                market.remove(p, amount(args[1]));
+            }
+            default -> plugin.tell(p, "/market opens the shop. /market sell <price> sells what you hold, /market mine shows what you are selling, "
+                    + "and /market search <word> finds things.");
+        }
     }
 
     // ---- /clan ---------------------------------------------------------
@@ -496,6 +533,11 @@ final class Commands implements TabExecutor {
             case "pay", "trade" -> {
                 if (args.length == 1) {
                     addOnline(sender, out);
+                }
+            }
+            case "market" -> {
+                if (args.length == 1) {
+                    out.addAll(List.of("sell", "mine", "search"));
                 }
             }
             case "clan" -> {

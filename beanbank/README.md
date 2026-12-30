@@ -1,6 +1,6 @@
-# BeanBank 1.0.1
+# BeanBank 1.1.0
 
-Money ("beans"), clans with a shared vault, and safe trading, for Paper 26.3. No resource pack, no other plugin needed.
+Money ("beans"), clans with a shared vault, safe trading and the Bean Market, for Paper 26.3. No resource pack, no other plugin needed.
 
 ## Players
 | Command | What |
@@ -8,6 +8,9 @@ Money ("beans"), clans with a shared vault, and safe trading, for Paper 26.3. No
 | `/bank` (also `/beans`, `/bal`), `/bank top` | Your money and its history, the richest players |
 | `/pay <player> <amount>` | Send money, also to someone who is offline |
 | `/trade <player>` | Ask to trade. The other one types it back or clicks the message |
+| `/market` (also `/shop`) | The shop. Click something to buy it, click your own items to sell them |
+| `/market sell <price>` | Sell the stack in your hand; without a price it opens the price screen |
+| `/market mine`, `/market search <word>` | What you are selling (click to take it back), and finding things |
 | `/clan create <name>`, `invite`, `join`, `leave`, `list` | Teams. Invitations wait for offline players |
 | `/clan deposit <amount>`, `withdraw`, `vault` | The shared vault and who moved what |
 | `/cc <message>` | Clan chat |
@@ -15,7 +18,7 @@ Money ("beans"), clans with a shared vault, and safe trading, for Paper 26.3. No
 
 ## Ops and console
 `bank give <player> <amount> [reason]`, `bank take ...`, `bank log <player>`, `bank log clan <name>`,
-`bank check` (every balance against its history), `bank clanleader <player>`, `bank clanend <clan>`, `bank reload`.
+`/market remove <number>` (ops, in game: the item goes back to its seller), `bank check` (every balance against its history), `bank clanleader <player>`, `bank clanend <clan>`, `bank reload`.
 
 ## Other plugins
 `bank payout <player or uuid> <amount> <unique id> <reason>` from the console pays each player once per id.
@@ -27,7 +30,14 @@ Money ("beans"), clans with a shared vault, and safe trading, for Paper 26.3. No
 - Items in the trade window never leave the inventory until both accept. The swap saves both players' files, books the trade
   and the money in one transaction, then changes and saves each inventory with a mark in it. After a crash the mark shows
   who still has to get their half, and they get it on joining.
+- A stack for sale is in the bank file, not in anyone's inventory. Selling, buying and taking back use the same steps as a trade.
 - As in the normal game, a crash can put the world a few minutes behind the players' inventories. Trades don't change that.
 - If `bank.db` can't be read, the plugin switches itself off and leaves the file alone.
 
-Build with `mvn package` on Java 25. The built plugin is in `dist/`.
+## The market
+Players only sell to each other: there are no fixed prices and no items from nowhere. A price is for the whole stack, there is no fee, and
+nothing expires. `market.enabled: false` in config.yml and `bank reload` closes it; `/market mine` still gives items back.
+Updating from 1.0.x keeps all money, clans and history: replace the jar and leave the folder. An older config.yml works, with the market on.
+To go back to 1.0.1, close the market first and let sellers take their items back; anything left stays in bank.db until 1.1.0 returns.
+
+Build with `mvn package` on Java 25. The built plugins are in `dist/`; 1.0.1 is the same bank without the market.

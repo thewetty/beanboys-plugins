@@ -1,10 +1,5 @@
 package net.thewetty.beanbank;
 
-import java.io.IOException;
-import java.nio.channels.FileChannel;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -12,8 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -21,7 +14,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -31,11 +23,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 
 /**
  * Swapping items and money between two players.
@@ -65,15 +55,11 @@ final class Trades implements Listener {
     /** After an offer changes nobody can accept for this long, so a last-second swap can't slip through. */
     private static final long LOCK_MS = 2000;
     private static final long REQUEST_MS = 60_000;
-    /** How many trades a player's file remembers at least. */
-    private static final int MARKS = 64;
 
     private final BeanBankPlugin plugin;
-    private final NamespacedKey marks;
+    private final Handover handover;
     private final Map<UUID, Side> open = new HashMap<>();
     private final Map<UUID, Request> requests = new HashMap<>();
-    /** Tests replace this to stop the server between two steps. */
-    static Consumer<String> step = s -> {};
 
     private record Request(UUID to, long until) {}
 
@@ -112,7 +98,7 @@ final class Trades implements Listener {
 
     Trades(BeanBankPlugin plugin) {
         this.plugin = plugin;
-        this.marks = new NamespacedKey(plugin, "trades");
+        this.handover = plugin.handover();
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::watch, 4L, 4L);
     }
 
@@ -196,8 +182,7 @@ final class Trades implements Listener {
     private void draw(Side me) {
         Side they = me.other();
         ItemStack[] w = new ItemStack[SIZE];
-        ItemStack gap = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
-        gap.editMeta(meta -> meta.setHideTooltip(true));
+        ItemStack gap = gap();
         for (int row = 0; row < 4; row++) {
             w[row * 9 + 4] = gap;
         }
@@ -231,7 +216,13 @@ final class Trades implements Listener {
         me.window.setContents(w);
     }
 
-    private static ItemStack button(Material m, String name, NamedTextColor color, String... lore) {
+    static ItemStack gap() {
+        ItemStack gap = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+        gap.editMeta(meta -> meta.setHideTooltip(true));
+        return gap;
+    }
+
+    static ItemStack button(Material m, String name, NamedTextColor color, String... lore) {
         ItemStack i = new ItemStack(m);
         i.editMeta(meta -> {
             meta.displayName(Component.text(name, color).decoration(TextDecoration.ITALIC, false));
@@ -484,7 +475,7 @@ final class Trades implements Listener {
                 return;
             }
             for (Side s : List.of(t.a, t.b)) {
-                if (after(s.player, List.copyOf(s.offer.keySet()), List.copyOf(s.offer.values()), List.copyOf(s.other().offer.values())) == null) {
+                if (handover.after(s.player, List.copyOf(s.offer.keySet()), List.copyOf(s.offer.values()), List.copyOf(s.other().offer.values())) == null) {
                     changed(t);
                     for (Side x : List.of(t.a, t.b)) {
                         plugin.tell(x.player, s.player.getName() + " has no room for all of that.");
@@ -508,10 +499,10 @@ final class Trades implements Listener {
         Bank.Delivery forB = delivery(id + "/b", t.b);
         if (items) {
             // From here on a crash finds both files exactly as they are now.
-            save(t.a.player);
-            save(t.b.player);
+            handover.save(t.a.player);
+            handover.save(t.b.player);
         }
-        step.accept("saved");
+        Handover.step.accept("saved");
         Bank bank = plugin.bank();
         try {
             bank.change(() -> {
@@ -528,19 +519,19 @@ final class Trades implements Listener {
                 throw e;
             }
         }
-        step.accept("booked");
+        Handover.step.accept("booked");
         plugin.getLogger().info("Trade " + id + ": " + describe(t.a) + " / " + describe(t.b));
         end(t);
         if (items) {
-            deliver(t.a.player, forA);
-            step.accept("half");
-            deliver(t.b.player, forB);
+            handover.deliver(t.a.player, forA);
+            Handover.step.accept("half");
+            handover.deliver(t.b.player, forB);
         }
         for (Side s : List.of(t.a, t.b)) {
             plugin.tell(s.player, "Trade done with " + s.other().player.getName() + ".");
             plugin.ding(s.player, "minecraft:entity.villager.yes", 1f);
         }
-        step.accept("done");
+        Handover.step.accept("done");
     }
 
     private void pay(Bank bank, Side s) {
@@ -562,149 +553,5 @@ final class Trades implements Listener {
             parts.add(plugin.money(s.money));
         }
         return s.player.getName() + " gave " + (parts.isEmpty() ? "nothing" : String.join(", ", parts));
-    }
-
-    /** The player's 36 slots after giving and getting, or null when it does not fit. */
-    private ItemStack[] after(Player p, List<Integer> slots, List<ItemStack> take, List<ItemStack> give) {
-        ItemStack[] now = p.getInventory().getStorageContents();
-        for (int i = 0; i < now.length; i++) {
-            now[i] = now[i] == null ? null : now[i].clone();
-        }
-        for (int i = 0; i < take.size(); i++) {
-            if (!remove(now, slots.get(i), take.get(i))) {
-                // Only possible when the player's file was replaced by an older one.
-                plugin.getLogger().severe("Trade recovery: " + p.getName() + " no longer has "
-                        + take.get(i).getAmount() + " " + take.get(i).getType().getKey() + ", which they had already traded away.");
-            }
-        }
-        Inventory box = Bukkit.createInventory(null, 36);
-        box.setMaxStackSize(99);
-        box.setContents(now);
-        if (!box.addItem(give.stream().map(ItemStack::clone).toArray(ItemStack[]::new)).isEmpty()) {
-            return null;
-        }
-        return box.getContents();
-    }
-
-    private static boolean remove(ItemStack[] from, int slot, ItemStack item) {
-        if (slot < from.length && item.equals(from[slot])) {
-            from[slot] = null;
-            return true;
-        }
-        int left = item.getAmount();
-        for (int i = 0; i < from.length && left > 0; i++) {
-            if (from[i] != null && from[i].isSimilar(item)) {
-                int n = Math.min(left, from[i].getAmount());
-                left -= n;
-                if (n == from[i].getAmount()) {
-                    from[i] = null;
-                } else {
-                    from[i].setAmount(from[i].getAmount() - n);
-                }
-            }
-        }
-        return left == 0;
-    }
-
-    /** Puts one booked trade into the player's inventory and file. False when there is no room yet. */
-    private boolean deliver(Player p, Bank.Delivery d) {
-        try {
-            List<String> done = p.getPersistentDataContainer().getOrDefault(marks, PersistentDataType.LIST.strings(), List.of());
-            if (!done.contains(d.id())) {
-                ItemStack[] next = after(p, d.slots(), List.of(ItemStack.deserializeItemsFromBytes(d.take())),
-                        List.of(ItemStack.deserializeItemsFromBytes(d.give())));
-                if (next == null) {
-                    return false;
-                }
-                p.getInventory().setStorageContents(next);
-                List<String> more = new ArrayList<>(done);
-                more.add(d.id());
-                // Marks of handovers that are still open in the database must stay, however many there are:
-                // without its mark an open one would be done a second time on joining.
-                List<String> open = plugin.bank().openDeliveries(p.getUniqueId()).stream().map(Bank.Delivery::id).toList();
-                int recent = more.size() - MARKS;
-                p.getPersistentDataContainer().set(marks, PersistentDataType.LIST.strings(),
-                        IntStream.range(0, more.size()).filter(i -> i >= recent || open.contains(more.get(i))).mapToObj(more::get).toList());
-                save(p);
-                // It stays open in the database until the next join shows that the mark is really in the file.
-            }
-            return true;
-        } catch (RuntimeException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Trade " + d.id() + " could not be handed over to " + p.getName()
-                    + ". It is tried again when they join.", e);
-            later(() -> p.kick(Component.text("Please join again to finish your trade.")));
-            return true;
-        }
-    }
-
-    /** Finishes trades that were booked before a crash. */
-    void recover(Player p, boolean tellIfNothing) {
-        List<Bank.Delivery> waiting = plugin.bank().openDeliveries(p.getUniqueId());
-        List<String> done = p.getPersistentDataContainer().getOrDefault(marks, PersistentDataType.LIST.strings(), List.of());
-        int late = 0;
-        for (Bank.Delivery d : waiting) {
-            if (done.contains(d.id())) {
-                if (!tellIfNothing) {
-                    // Just joined, so the mark came from the file: this one is safe on the disk.
-                    plugin.bank().closeDelivery(d.id());
-                }
-                continue;
-            }
-            if (p.isDead()) {
-                return; // Items given now would be gone. onRespawn comes back here.
-            }
-            if (!deliver(p, d)) {
-                plugin.tell(p, "A finished trade has items waiting for you. Make room, then type /trade claim.");
-                return;
-            }
-            plugin.getLogger().info("Trade " + d.id() + " was finished for " + p.getName() + " after an interruption.");
-            late++;
-        }
-        if (late > 0) {
-            plugin.tell(p, "Your last trade was interrupted. It is finished now.");
-        } else if (tellIfNothing) {
-            plugin.tell(p, "No trades are waiting for you.");
-        }
-    }
-
-    @EventHandler
-    public void onRespawn(PlayerRespawnEvent e) {
-        later(() -> {
-            if (e.getPlayer().isOnline() && !e.getPlayer().isDead()) {
-                try {
-                    if (plugin.bank().openDeliveries(e.getPlayer().getUniqueId()).size() > 0) {
-                        recoverQuietly(e.getPlayer());
-                    }
-                } catch (BankException x) {
-                    plugin.report(x);
-                }
-            }
-        });
-    }
-
-    private void recoverQuietly(Player p) {
-        List<String> done = p.getPersistentDataContainer().getOrDefault(marks, PersistentDataType.LIST.strings(), List.of());
-        if (plugin.bank().openDeliveries(p.getUniqueId()).stream().anyMatch(d -> !done.contains(d.id()))) {
-            recover(p, true);
-        }
-    }
-
-    // ---- files ---------------------------------------------------------
-
-    /** Writes the player's file and waits until it is on the disk. */
-    private void save(Player p) {
-        p.saveData();
-        Path world = Bukkit.getWorldContainer().toPath().resolve(Bukkit.getWorlds().getFirst().getName());
-        for (String dir : List.of("players/data", "playerdata")) {
-            Path file = world.resolve(dir).resolve(p.getUniqueId() + ".dat");
-            if (Files.exists(file)) {
-                try (FileChannel f = FileChannel.open(file, StandardOpenOption.WRITE); FileChannel d = FileChannel.open(file.getParent())) {
-                    f.force(true);
-                    d.force(true);
-                } catch (IOException e) {
-                    plugin.getLogger().warning("Could not make sure that " + file + " is on the disk: " + e);
-                }
-            }
-        }
     }
 }
