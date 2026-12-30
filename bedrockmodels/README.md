@@ -1,0 +1,40 @@
+# BedrockModels 1.1.0
+
+Shows the server's custom models to Bedrock players who join through Geyser. Java players are never sent anything by it.
+
+| Bedrock players now get | Made by |
+|---|---|
+| Wings and backpacks, on the wearer's back while standing, sneaking, running and swimming | DragonWings |
+| Sir Suckalot's body, the Hollow King's crown and shards, every boss's shield, what bosses throw, all companions | BossNights |
+| Pedestals and badges | TrophyHall |
+| The day in the top left corner, under the coordinates | DayCounter |
+| Any other block or item display, one by one, up to 200 | any plugin or datapack, new bosses included |
+
+## Install
+Needs Paper 26.3, Java 25 and Geyser-Spigot 2.12.1 build 1280 or newer (tested on 1280 and 1352). Put `BedrockModels-1.1.0.jar` in `plugins/` and restart. Nothing in Geyser's settings changes. The plugin writes its Bedrock pack to `plugins/BedrockModels/` and Geyser offers it to Bedrock players when they join.
+
+Console check after the start: `bedrockmodels status` says `Ready with 30 models.`
+
+Undo: with Minecraft stopped, remove `plugins/BedrockModels-*.jar`. Nothing of it is saved in the world.
+
+## Commands (op or console)
+- `/bedrockmodels test all` lines the models up in front of you, for Bedrock players only. `/bedrockmodels test wings` shows one. `/bedrockmodels clear` takes them away.
+- `/bedrockmodels status`
+
+`plugins/BedrockModels/config.yml` turns each group off. It needs a restart.
+
+## How it works
+Bedrock has no block or item displays, and Geyser leaves them out. The plugin watches the displays that the other plugins make and puts an invisible, unsaved stand-in entity in the same place, which only Bedrock players are sent. Geyser turns that into a custom Bedrock entity (Geyser's custom entity API), and the pack holds its model.
+
+Models made for one thing move smoothly by themselves. Everything else uses three general models, "block", "glass" and "item", which take the place, turn, size and picture of a display as numbers.
+
+A few parts use Geyser's inside rather than its promised API: turning, visibility and the day text. If a Geyser update changes those, the log says so once and the rest keeps working.
+
+## Known limits
+- Never seen in a real Bedrock game yet. See `bedrock-check-list.md`.
+- An elytra with the dragon look is a plain elytra on Bedrock.
+- Text displays are Geyser's own work. Items with a Java resource pack look, player heads and blocks that aren't whole cubes are simplified or left out.
+- Block colours for the bosses are look-alikes drawn for this plugin. Everything else names the game's own textures. No Mojang artwork is in the jar.
+
+## Building
+`tools/build_pack.py` makes the pack, `build.sh` the jar.

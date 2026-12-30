@@ -1,0 +1,15 @@
+name: BedrockModels
+version: '1.1.0'
+main: net.thewetty.bedrockmodels.BedrockModelsPlugin
+api-version: '1.21'
+description: Shows the BeanBoys custom models to Bedrock players who join through Geyser.
+depend: [Geyser-Spigot]
+softdepend: [DragonWings, BossNights, TrophyHall, DayCounter, floodgate]
+commands:
+  bedrockmodels:
+    description: Shows what Bedrock players are being sent, or shows a model where you stand.
+    usage: /bedrockmodels status | test <model> [player] | clear
+    permission: bedrockmodels.admin
+permissions:
+  bedrockmodels.admin:
+    default: op

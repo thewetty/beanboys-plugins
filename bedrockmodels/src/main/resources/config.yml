@@ -1,0 +1,15 @@
+# BedrockModels. Restart the server after a change.
+# Everything here is only ever sent to Bedrock players. Java players see no difference.
+
+# Wings and backpacks (DragonWings)
+cosmetics: true
+# Sir Suckalot's body, the Hollow King's crown, boss shields, thrown things and companions (BossNights)
+bosses: true
+# Pedestals (TrophyHall)
+trophies: true
+# The day in the top left corner (DayCounter)
+day-counter: true
+
+# Blocks and items that other plugins or datapacks show as displays, one by one, up to the limit.
+other-displays: true
+other-displays-limit: 200

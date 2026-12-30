@@ -10,6 +10,7 @@ Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one work
 - [BossNights](bossnights/): group boss fights that never damage the world
 - [BeanBank](beanbank/): in-game money, clans with a shared vault and safe trading
 - [ClanMap](clanmap/): the boss and your clanmates on Xaero's maps, and `/find` for everyone
+- [BedrockModels](bedrockmodels/): shows the custom models to Bedrock players who join through Geyser
 
 ## DragonWings
 
