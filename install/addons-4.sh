@@ -87,11 +87,11 @@ echo "Downloading..."
 : > "$W/added"; : > "$W/old"
 while read -r n d h; do
   [ -n "$n" ] || continue
-  if [ "$(jars "${n%-*}")" = "$n.jar" ] && echo "$h  plugins/$n.jar" | sha256sum -c --quiet 2>/dev/null; then echo "  already there: $n"; continue; fi
+  if [ "$(jars "${n%-*}")" = "$n.jar" ] && echo "$h  plugins/$n.jar" | sha256sum -c --status 2>/dev/null; then echo "  already there: $n"; continue; fi
   curl -fsSL -o "$W/$n.jar" "$U/$d/$n.jar" && echo "$h  $W/$n.jar" | sha256sum -c --quiet || no "$n did not download correctly"
   echo "$n" >> "$W/added"; jars "${n%-*}" >> "$W/old"
 done <<< "$WANT"
-if [ $GEYSER = yes ] && ! echo "$GEYSERSHA  plugins/Geyser-Spigot.jar" | sha256sum -c --quiet 2>/dev/null; then
+if [ $GEYSER = yes ] && ! echo "$GEYSERSHA  plugins/Geyser-Spigot.jar" | sha256sum -c --status 2>/dev/null; then
   [ -f plugins/Geyser-Spigot.jar ] || no "plugins/Geyser-Spigot.jar was not found"
   curl -fsSL -o "$W/Geyser-Spigot.jar" "$GEYSERURL" && echo "$GEYSERSHA  $W/Geyser-Spigot.jar" | sha256sum -c --quiet || no "Geyser did not download correctly"
   echo Geyser-Spigot >> "$W/added"; echo Geyser-Spigot.jar >> "$W/old"
@@ -122,7 +122,9 @@ if jars BeanBank >/dev/null; then
 L=$(wc -l < logs/latest.log); tmux send-keys -t minecraft 'bank check' Enter; sleep 3
 if tail -n +"$((L+1))" logs/latest.log | grep -q 'Every balance matches'; then echo "  on: the bank, balances checked"; else echo "  MISSING: the bank did not answer"; OK=no; fi
 fi
-[ $GEYSER = no ] || if grep -q 'Loading Geyser version 2.12.2' logs/latest.log; then echo "  on: Geyser 2.12.2"; else echo "  MISSING: the new Geyser"; OK=no; fi
+for i in $(seq 30); do grep -q 'Geyser-Spigot\] Done (' logs/latest.log && break; sleep 1; done
+V=$(grep -o 'Loading Geyser version [^ ]*' logs/latest.log | tail -1 | cut -d' ' -f4)
+if grep -q 'Geyser-Spigot\] Done (' logs/latest.log && { [ $GEYSER = no ] || [[ $V = 2.12.2* ]]; }; then echo "  on: Geyser $V, for Bedrock players"; else echo "  MISSING: Geyser${V:+ (found $V)}"; OK=no; fi
 MAP=no
 for i in $(seq 45); do curl -fs --noproxy 127.0.0.1 -o /dev/null http://127.0.0.1:8100/ && MAP=yes && break; sleep 2; done
 [ $MAP = yes ] && echo "  on: map website, port 8100" || { echo "  MISSING: map website"; OK=no; }
