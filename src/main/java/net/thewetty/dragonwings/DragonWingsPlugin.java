@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
@@ -18,6 +19,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
@@ -39,25 +41,25 @@ import org.bukkit.potion.PotionEffectType;
 
 public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     private static final int STEP_TICKS = 2;
+    private static final Pattern MODEL_NAME = Pattern.compile("[a-z0-9_]+");
 
-    private enum Cosmetic { WINGS, TEDDY }
+    /** A wearer's cosmetic is either this or the name of a backpack model in the pack. */
+    private static final String WINGS = "wings";
+    private static final String TEDDY = "teddy_backpack";
 
     /** side is 0 for the backpack, +1 or -1 for a wing piece. */
     private record Piece(ItemDisplay display, int side, boolean tip) {}
 
     private static final class Wings {
         final List<Piece> pieces = new ArrayList<>();
-        final Cosmetic kind;
+        final String kind;
         double phase;
         float bodyYaw;
         float swim;
-        float bank;
-        int glideTicks;
-        boolean hiddenFromSelf;
         double lastX;
         double lastZ;
 
-        Wings(Cosmetic kind) {
+        Wings(String kind) {
             this.kind = kind;
         }
     }
@@ -65,7 +67,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     private final Map<UUID, Wings> worn = new HashMap<>();
     /** Players whose game has loaded the pack. Only they are shown the wings. */
     private final Set<UUID> packLoaded = new HashSet<>();
-    private final Map<String, Cosmetic> wearers = new HashMap<>();
+    private final Map<String, String> wearers = new HashMap<>();
     private UUID packId;
     private int tick;
 
@@ -88,10 +90,24 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     private void loadSettings() {
         reloadConfig();
         wearers.clear();
-        getConfig().getStringList("teddy-backpack-wearers").forEach(n -> wearers.put(n.toLowerCase(Locale.ROOT), Cosmetic.TEDDY));
-        getConfig().getStringList("wearers").forEach(n -> wearers.put(n.toLowerCase(Locale.ROOT), Cosmetic.WINGS));
+        ConfigurationSection backpacks = getConfig().getConfigurationSection("backpacks");
+        if (backpacks != null) {
+            for (String model : backpacks.getKeys(false)) {
+                if (MODEL_NAME.matcher(model).matches()) {
+                    addWearers(backpacks.getStringList(model), model);
+                } else {
+                    getLogger().warning("Ignoring backpack '" + model + "': use small letters, digits and _ only.");
+                }
+            }
+        }
+        addWearers(getConfig().getStringList("teddy-backpack-wearers"), TEDDY);
+        addWearers(getConfig().getStringList("wearers"), WINGS);
         String sha1 = getConfig().getString("resource-pack.sha1", "");
         packId = UUID.nameUUIDFromBytes(("dragonwings:" + sha1).getBytes());
+    }
+
+    private void addWearers(List<String> names, String cosmetic) {
+        names.forEach(n -> wearers.put(n.toLowerCase(Locale.ROOT), cosmetic));
     }
 
     private void sendPack(Player player) {
@@ -110,7 +126,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
 
     // ---- wearing -------------------------------------------------------
 
-    private Cosmetic cosmeticOf(Player p) {
+    private String cosmeticOf(Player p) {
         return wearers.get(p.getName().toLowerCase(Locale.ROOT));
     }
 
@@ -120,14 +136,13 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
                 && p.getGameMode() != GameMode.SPECTATOR
                 && !p.hasPotionEffect(PotionEffectType.INVISIBILITY)
                 && p.getPose() != Pose.SLEEPING
-                // The backpack would stick through a real elytra. The wings replace it instead.
-                && (cosmeticOf(p) == Cosmetic.WINGS || !DragonElytra.isElytra(p.getInventory().getChestplate()));
+                && !DragonElytra.isElytra(p.getInventory().getChestplate());
     }
 
     private void update() {
         tick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            boolean wearer = cosmeticOf(p) == Cosmetic.WINGS;
+            boolean wearer = WINGS.equals(cosmeticOf(p));
             if (wearer || tick % 20 == 0) {
                 DragonElytra.refresh(p, wearer);
             }
@@ -149,20 +164,8 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
             for (Piece piece : wings.pieces) {
                 piece.display().setRotation(yaw, 0f);
             }
-            // A gliding body tilts quickly, so follow it every tick.
-            boolean gliding = p.isGliding();
-            wings.glideTicks = gliding ? wings.glideTicks + 1 : 0;
-            boolean hideOwn = gliding && getConfig().getBoolean("hide-own-while-gliding", false);
-            if (hideOwn != wings.hiddenFromSelf) {
-                wings.hiddenFromSelf = hideOwn;
-                if (hideOwn) {
-                    wings.pieces.forEach(piece -> p.hideEntity(this, piece.display()));
-                } else if (packLoaded.contains(p.getUniqueId())) {
-                    show(p, wings);
-                }
-            }
-            if (gliding || tick % STEP_TICKS == 0) {
-                animate(p, wings, gliding ? 1 : STEP_TICKS);
+            if (tick % STEP_TICKS == 0) {
+                animate(p, wings);
             }
         }
     }
@@ -177,8 +180,6 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         wings.lastX = p.getX();
         wings.lastZ = p.getZ();
         float head = p.getYaw();
-        var look = p.getLocation().getDirection();
-        wings.bank = WingPose.bank(dx, dz, look.getX(), look.getZ());
         if (p.isInsideVehicle()) {
             return wings.bodyYaw = p.getBodyYaw();
         }
@@ -217,8 +218,8 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         wings.lastX = p.getX();
         wings.lastZ = p.getZ();
         worn.put(p.getUniqueId(), wings);
-        if (wings.kind == Cosmetic.TEDDY) {
-            wings.pieces.add(new Piece(display(p, "teddy_backpack"), 0, false));
+        if (!WINGS.equals(wings.kind)) {
+            wings.pieces.add(new Piece(display(p, wings.kind), 0, false));
         } else {
             for (int side : new int[] {1, -1}) {
                 String name = side > 0 ? "right" : "left";
@@ -226,7 +227,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
                 wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true));
             }
         }
-        animate(p, wings, STEP_TICKS);
+        animate(p, wings);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (packLoaded.contains(viewer.getUniqueId())) {
                 show(viewer, wings);
@@ -259,21 +260,20 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         return stack;
     }
 
-    private void animate(Player p, Wings wings, int ticks) {
-        boolean moving = p.isSprinting() || p.isGliding() || !p.isOnGround();
+    private void animate(Player p, Wings wings) {
+        boolean moving = p.isSprinting() || !p.isOnGround();
         double seconds = Math.max(0.4, getConfig().getDouble(moving ? "flap.moving-seconds" : "flap.idle-seconds", 2.0));
-        wings.phase += 2 * Math.PI * ticks / (20.0 * seconds);
+        wings.phase += 2 * Math.PI * STEP_TICKS / (20.0 * seconds);
         float scale = (float) getConfig().getDouble("scale", 0.65);
         boolean swimPose = p.getPose() == Pose.SWIMMING;
-        wings.swim = Math.clamp(wings.swim + (swimPose ? 0.09f : -0.09f) * ticks, 0f, 1f);
+        wings.swim = Math.clamp(wings.swim + (swimPose ? 0.09f : -0.09f) * STEP_TICKS, 0f, 1f);
         boolean spinning = p.isRiptiding();
-        var lying = wings.glideTicks > 0 ? WingPose.gliding(wings.glideTicks, p.getPitch(), wings.bank)
-                : WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), swimPose);
+        var lying = WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), swimPose);
         float height = (float) p.getHeight();
         for (Piece piece : wings.pieces) {
             piece.display().setInterpolationDelay(0);
             boolean sneaking = p.getPose() == Pose.SNEAKING;
-            piece.display().setTransformationMatrix(wings.kind == Cosmetic.TEDDY
+            piece.display().setTransformationMatrix(!WINGS.equals(wings.kind)
                     ? WingPose.backpack(sneaking, height, lying)
                     : WingPose.matrix(piece.side(), piece.tip(), wings.phase, moving ? 1.0 : 0.45,
                             sneaking, height, lying, scale));

@@ -11,12 +11,13 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
- * Hides the elytra on a wing wearer's back, so only the dragon wings show.
+ * Gives the elytra on a wearer's back the dragon look, the way a cape does.
  *
  * Only the item's worn appearance changes. Flight, durability, enchantments and
  * its name stay as they are, and the normal look returns when it is taken off.
  */
 final class DragonElytra {
+    static final Key LOOK = Key.key("dragonwings", "dragon_elytra");
     /** Marks a changed elytra and remembers its own look, if it had a custom one. */
     private static final NamespacedKey MARK = new NamespacedKey("dragonwings", "original_look");
     private static final String DEFAULT = "default";
@@ -32,12 +33,12 @@ final class DragonElytra {
         return isElytra(stack) && stack.getPersistentDataContainer().has(MARK);
     }
 
-    /** Hides the worn elytra and restores any that has been moved elsewhere. */
+    /** Dresses the worn elytra and undresses any that has been moved elsewhere. */
     static void refresh(Player p, boolean wearer) {
         PlayerInventory inv = p.getInventory();
         ItemStack chest = inv.getChestplate();
         if (wearer && isElytra(chest)) {
-            hide(chest);
+            dress(chest);
         }
         ItemStack[] all = inv.getContents();
         int chestSlot = 38;
@@ -56,20 +57,21 @@ final class DragonElytra {
         refresh(p, false);
     }
 
-    private static void hide(ItemStack stack) {
-        Equippable now = stack.getData(DataComponentTypes.EQUIPPABLE);
-        if (now == null || (isMarked(stack) && now.assetId() == null)) {
+    private static void dress(ItemStack stack) {
+        if (isMarked(stack)) {
             return;
         }
-        if (!isMarked(stack)) {
-            String original = !stack.isDataOverridden(DataComponentTypes.EQUIPPABLE) ? DEFAULT
-                    : now.assetId() == null ? NONE : now.assetId().asString();
-            stack.editPersistentDataContainer(pdc -> pdc.set(MARK, PersistentDataType.STRING, original));
+        Equippable now = stack.getData(DataComponentTypes.EQUIPPABLE);
+        if (now == null) {
+            return;
         }
-        stack.setData(DataComponentTypes.EQUIPPABLE, now.toBuilder().assetId(null).build());
+        String original = !stack.isDataOverridden(DataComponentTypes.EQUIPPABLE) ? DEFAULT
+                : now.assetId() == null ? NONE : now.assetId().asString();
+        stack.editPersistentDataContainer(pdc -> pdc.set(MARK, PersistentDataType.STRING, original));
+        stack.setData(DataComponentTypes.EQUIPPABLE, now.toBuilder().assetId(LOOK).build());
     }
 
-    /** @return true if the item was a hidden elytra and has been changed back */
+    /** @return true if the item was a dressed elytra and has been changed back */
     static boolean restore(ItemStack stack) {
         if (!isMarked(stack)) {
             return false;

@@ -1,6 +1,6 @@
 """Builds the DragonWings resource pack. The back wings' texture is the game's own dragon
 texture, referenced by name, so no Mojang artwork is copied into the pack."""
-import hashlib, json, os, random, shutil, sys, zipfile
+import hashlib, json, os, random, shutil, subprocess, sys, zipfile
 from PIL import Image
 out, zip_path = sys.argv[1], sys.argv[2]
 shutil.rmtree(out, ignore_errors=True)
@@ -9,7 +9,7 @@ def put(path, data):
     json.dump(data, open(p, 'w'), indent=1)
 TEX = "minecraft:entity/enderdragon/dragon"
 def uv(u1, v1, u2, v2): return [round(c / 16, 4) for c in (u1, v1, u2, v2)]
-put('pack.mcmeta', {"pack": {"description": "Dragon wings and teddy backpack", "min_format": [97, 0], "max_format": [97, 1]}})
+put('pack.mcmeta', {"pack": {"description": "Dragon wings and backpacks", "min_format": [97, 0], "max_format": [97, 1]}})
 put('assets/minecraft/atlases/items.json', {"sources": [{"type": "minecraft:single", "resource": TEX}]})
 # name: (skin rows top->bottom, bone texture u, v, thickness px, model thickness)
 PIECES = {"inner": (144, 88, 120, 96, 8, 3.4), "tip": (200, 144, 116, 140, 4, 1.8)}
@@ -55,6 +55,16 @@ for name, base in {"fur": (150, 98, 56), "cream": (226, 190, 146), "dark": (38, 
             n = rnd.choice((-9, -4, 0, 0, 4, 8)) if name != "dark" else 0
             im.putpixel((CELL[name][0] * 16 + x, CELL[name][1] * 16 + y), tuple(c + n for c in base) + (255,))
 p = os.path.join(out, 'assets/dragonwings/textures/item/teddy_backpack.png'); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p)
+# Rupert the robot backpack, drawn the same way around the neck.
+import rupert
+put('assets/dragonwings/models/item/rupert_backpack.json', {"textures": {"0": "dragonwings:item/rupert_backpack", "particle": "dragonwings:item/rupert_backpack"}, "elements": rupert.model()})
+put('assets/dragonwings/items/rupert_backpack.json', {"model": {"type": "minecraft:model", "model": "dragonwings:item/rupert_backpack"}})
+rupert.texture().save(os.path.join(out, 'assets/dragonwings/textures/item/rupert_backpack.png'))
+# An elytra worn by a wing wearer uses this look instead of the normal one.
+put('assets/dragonwings/equipment/dragon_elytra.json', {"layers": {"wings": [{"texture": "dragonwings:dragon_elytra"}]}})
+tex = os.path.join(out, 'assets/dragonwings/textures/entity/equipment/wings/dragon_elytra.png')
+os.makedirs(os.path.dirname(tex), exist_ok=True)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_elytra_texture.py'), tex], check=True)
 with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
     for d, _, fs in sorted(os.walk(out)):
         for f in sorted(fs):
