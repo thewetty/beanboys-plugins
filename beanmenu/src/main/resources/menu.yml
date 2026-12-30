@@ -1,0 +1,245 @@
+# What is in the menu. Another plugin can add its own part: put a file like this, named beanmenu.yml, in its jar.
+# "plugin" is the plugin a part belongs to, and "command" one of its commands. Without them on the server, the whole part is left out.
+# A button has a label and either "show" (the command's answer appears in the menu) or "run" (the menu closes and the
+# command is typed for the player). It is left out when its command does not exist, when "needs" (a plugin, and the
+# oldest version that has it) is missing, or when the player lacks "permission".
+# "when": clan, no-clan, clan-leader or invited. "confirm" asks this first.
+# In a command: {player} someone online, {anyone} also offline, {member} of the clan, {invite} a clan that invited them,
+# {pick} what the command's own tab list offers there, {pick!a,b} without a and b, {number:Question}, {text:Question:longest}.
+# "icon" is an item texture's name in Java and, where it differs, in Bedrock ("blocks/..." for a block).
+# "live" is a command whose answer is on the page itself, "about" is text above it, "guide" is the page in the guidebook.
+# "tools" are shown to ops only, under Server tools.
+sections:
+  start:
+    order: 0
+    name: Start here
+    icon: cake
+    tip: New here? Read this first
+    about:
+      - "On Java, press G to open this menu. Everywhere, /menu works too."
+      - "Bedrock players can get a book that opens it."
+    guide:
+      - "Everything on this server is in the menu, so you never have to remember a command."
+      - ""
+      - "Java: press G, or Esc and then the menu's button."
+      - "Bedrock: type /menu, or use the menu book."
+      - ""
+      - "Hold your mouse over a button to see what it does. Bedrock shows it under the button's name."
+    buttons:
+      - {label: "Get the menu book", icon: "knowledge_book book_enchanted", tip: "A book that opens this menu", run: "menu book"}
+
+  quests:
+    order: 10
+    plugin: CommunityQuests
+    name: Weekly quest
+    icon: writable_book book_writable
+    tip: This week's goal for the whole server
+    live: quest
+    guide:
+      - "Each week the whole server gets one goal, such as mining deepslate or catching fish."
+      - "Everything you do for it counts by itself. Blocks you placed yourself don't."
+      - ""
+      - "When we reach the goal, everyone gets the reward, also people who were away."
+      - "A new goal starts every Monday."
+    buttons:
+      - {label: "Get my reward", icon: "chest_minecart minecart_chest", tip: "For when your inventory was full", run: "quest claim"}
+      - {label: "Counter on or off", icon: "spyglass", tip: "The progress above your hotbar", show: "quest quiet"}
+    tools-permission: communityquests.admin
+    tools:
+      - {label: "Try the celebration", icon: "firework_rocket fireworks", tip: "Nothing is counted or given", run: "quest test"}
+      - {label: "Add progress", icon: "experience_bottle", show: "quest add {number:How much?}"}
+      - {label: "Skip this quest", icon: "barrier blocks/barrier", show: "quest skip", confirm: "This ends the current quest without a reward and starts the next one."}
+      - {label: "Reload settings", icon: "comparator", show: "quest reload"}
+
+  bosses:
+    order: 20
+    plugin: BossNights
+    name: Boss nights
+    icon: nether_star
+    tip: Big fights we do together, and tiny bosses
+    about:
+      - "Giant bosses that take a whole group to beat."
+    live: "@boss"
+    guide:
+      - "Boss nights start by themselves. Everyone is told where and when, so there is time to get there."
+      - "The fight never breaks blocks, and if you die in it you keep your items and levels."
+      - ""
+      - "Everyone who lands a hit on a beaten boss wins a trophy, experience, a book that is better than normal, two special potions and a tiny version of the boss."
+      - "Your tiny boss follows you for as long as you like. Pick which one here."
+    buttons:
+      - {label: "Call my tiny boss", icon: "bone", tip: "Pick one you have won", run: "bosspet {pick!off:Who should follow you?}"}
+      - {label: "Send it home", icon: "lead", tip: "Nobody follows you", show: "bosspet off"}
+      - {label: "Where is the boss?", icon: "compass_00 compass_item", tip: "An arrow above your hotbar", needs: ClanMap, run: "find boss"}
+    tools-permission: bossnights.admin
+    tools:
+      - {label: "Start a boss here", icon: "nether_star", tip: "The arena goes where you stand", run: "bossnight start {pick:Which boss?}", confirm: "It starts where you stand, after a 30 second countdown. Everyone on the server hears about it."}
+      - {label: "Plan one in the wild", icon: "filled_map map_filled", tip: "At a random place. Everyone is warned", needs: BossNights 1.1.0, run: "bossnight event {pick:Which boss?} {number:In how many minutes?:3}", confirm: "Everyone on the server will be told where and when."}
+      - {label: "Next planned one", icon: "clock_00 clock_item", needs: BossNights 1.1.0, show: "bossnight schedule"}
+      - {label: "Stop the fight", icon: "barrier blocks/barrier", run: "bossnight stop", confirm: "This ends the fight for everyone, without rewards."}
+      - {label: "How is it going?", icon: "spyglass", show: "bossnight status"}
+      - {label: "Give a tiny boss", icon: "bone", tip: "For someone who missed out", show: "bossnight companion {pick:Which boss?} {player}"}
+      - {label: "Reload settings", icon: "comparator", show: "bossnight reload"}
+
+  money:
+    order: 30
+    plugin: BeanBank
+    name: My beans
+    icon: gold_nugget
+    tip: Your money and where it came from
+    live: bank
+    guide:
+      - "Beans are this server's money. They are safe in the bank, even when you die."
+      - ""
+      - "You earn them by playing, joining each day, defeating monsters, new advancements, quests and bosses."
+      - "Send some to a friend, share them with your clan, or put them in a trade."
+    buttons:
+      - {label: "Send beans", icon: "gold_nugget", tip: "To anyone who has played here", show: "pay {anyone} {number:How many beans?}"}
+      - {label: "Richest players", icon: "gold_ingot", show: "bank top"}
+    tools-permission: beanbank.admin
+    tools:
+      - {label: "Give beans", icon: "gold_nugget", show: "bank give {anyone} {number:How many beans?}"}
+      - {label: "Take beans", icon: "iron_nugget", show: "bank take {anyone} {number:How many beans?}"}
+      - {label: "A player's history", icon: "writable_book book_writable", show: "bank log {anyone}"}
+      - {label: "Check the books", icon: "spyglass", tip: "Every balance against its history", show: "bank check"}
+      - {label: "Reload settings", icon: "comparator", show: "bank reload"}
+
+  trade:
+    order: 40
+    plugin: BeanBank
+    name: Trade
+    icon: emerald
+    tip: Swap items and beans safely
+    about:
+      - "Pick someone who is online. When they say yes, a window opens for both of you."
+    guide:
+      - "Put in what you want to give, and beans too if you like."
+      - "Nothing moves until you both accept, and if either side changes something you both have to accept again."
+      - ""
+      - "You can trade from anywhere. You both have to be in survival mode."
+      - "Did someone ask you? Pick their name here to say yes."
+    buttons:
+      - {label: "Trade with someone", icon: "emerald", tip: "Also to answer when they asked you", run: "trade {player}"}
+
+  market:
+    order: 45
+    plugin: BeanBank
+    command: market
+    name: Bean Market
+    icon: "bundle"
+    tip: Buy and sell items for beans
+    about:
+      - "The players' own shop. Your items sell even while you are offline."
+    guide:
+      - "Hold what you want to sell, pick Sell what I hold and set a price in beans. The price is for the whole stack."
+      - "It stays in the market until somebody buys it or you take it back. There is no fee."
+      - ""
+      - "To buy, open the market and click something. The seller gets the beans at once, also when they are away."
+    buttons:
+      - {label: "Open the market", icon: "bundle", run: "market"}
+      - {label: "Sell what I hold", icon: "gold_ingot", tip: "Hold it in your hand first", run: "market sell"}
+      - {label: "What I'm selling", icon: "chest_minecart minecart_chest", tip: "Click something to take it back", run: "market mine"}
+      - {label: "Search", icon: "spyglass", run: "market search {text:What are you looking for?:40}"}
+    tools-permission: beanbank.admin
+    tools:
+      - {label: "Remove something", icon: "barrier blocks/barrier", tip: "By its number. It goes back to the seller", show: "market remove {number:Which number?}"}
+
+  clan:
+    order: 50
+    plugin: BeanBank
+    name: Clan
+    icon: iron_sword
+    tip: Your team and its shared vault
+    live: clan
+    guide:
+      - "A clan is a team with a shared vault of beans and its own chat."
+      - "Your clan's name shows next to yours when you talk."
+      - ""
+      - "Anyone can start one. The leader invites people and can choose who takes beans out of the vault."
+      - "If a clan ends, its vault is split evenly."
+    buttons:
+      - {label: "Join a clan", icon: "name_tag", tip: "You are invited!", when: invited, show: "clan join {invite:Which clan?}"}
+      - {label: "Start a clan", icon: "name_tag", when: no-clan, show: "clan create {text:Your clan's name:20}"}
+      - {label: "Put beans in", icon: "gold_nugget", when: clan, tip: "A number, or all", show: "clan deposit {number:How many beans?}"}
+      - {label: "Take beans out", icon: "gold_ingot", when: clan, tip: "A number, or all", show: "clan withdraw {number:How many beans?}"}
+      - {label: "Vault history", icon: "writable_book book_writable", when: clan, show: "clan vault"}
+      - {label: "Message my clan", icon: "feather", when: clan, tip: "Only your clan sees it", run: "cc {text:Your message:200}"}
+      - {label: "Invite someone", icon: "paper", when: clan, show: "clan invite {anyone}"}
+      - {label: "All clans", icon: "book book_normal", show: "clan list"}
+      - {label: "Leave the clan", icon: "oak_door door_wood", when: clan, show: "clan leave", confirm: "Do you want to leave your clan?"}
+      - {label: "Remove someone", icon: "barrier blocks/barrier", when: clan-leader, show: "clan kick {member}", confirm: "They will be out of the clan."}
+      - {label: "Hand over the lead", icon: "golden_helmet gold_helmet", when: clan-leader, show: "clan leader {member}", confirm: "They will lead the clan instead of you."}
+      - {label: "Who can use the vault", icon: "trial_key", when: clan-leader, show: "clan vault {pick:Who can take beans out?}"}
+      - {label: "End the clan", icon: "tnt_minecart minecart_tnt", when: clan-leader, show: "clan disband confirm", confirm: "This ends the clan for good. The vault is split evenly between everyone in it."}
+    tools-permission: beanbank.admin
+    tools:
+      - {label: "Make someone leader", icon: "golden_helmet gold_helmet", tip: "Of the clan they are in", show: "bank clanleader {anyone}"}
+      - {label: "End a clan", icon: "tnt_minecart minecart_tnt", show: "bank clanend {text:The clan's name:20}", confirm: "This ends the clan for good and splits its vault evenly."}
+
+  find:
+    order: 60
+    plugin: ClanMap
+    name: Map and finder
+    icon: compass_00 compass_item
+    tip: Find the boss or your clanmates
+    live: find
+    guide:
+      - "Pick the boss or a clanmate and an arrow above your hotbar shows the way."
+      - "Only your clan can see where you are, and you can hide."
+      - ""
+      - "Java players can also have a real minimap: ask for the BeanBoys map pack for the Modrinth app. M opens the big map."
+    buttons:
+      - {label: "Show me the way", icon: "compass_00 compass_item", run: "find {pick!off,hide,show,reload:To whom?}"}
+      - {label: "Turn the arrow off", icon: "barrier blocks/barrier", show: "find off"}
+      - {label: "Hide me", icon: "ender_eye", tip: "Off your clan's map and the locator bar", show: "find hide"}
+      - {label: "Show me again", icon: "spyglass", show: "find show"}
+    tools-permission: clanmap.admin
+    tools:
+      - {label: "Reload settings", icon: "comparator", show: "find reload"}
+
+  railway:
+    order: 70
+    plugin: RailwayStations
+    name: Railway
+    icon: minecart minecart_normal
+    tip: All the stations and where they are
+    live: station
+    guide:
+      - "Ride a minecart into a station and its name appears on your screen."
+      - "This page lists every station with its coordinates."
+    tools-permission: railwaystations.admin
+    tools:
+      - {label: "Add a station here", icon: "minecart minecart_normal", tip: "Stand on the platform", show: "station add {text:The station's name:40}"}
+      - {label: "Rename this one", icon: "name_tag", tip: "The station you are standing at", show: "station rename {text:The new name:40}"}
+      - {label: "Try a pop-up", icon: "spyglass", run: "station test {pick:Which station?}"}
+      - {label: "Remove a station", icon: "barrier blocks/barrier", show: "station remove {pick:Which station?}", confirm: "Its name will no longer appear."}
+
+  trophies:
+    order: 80
+    plugin: TrophyHall
+    name: Trophy hall
+    icon: golden_helmet gold_helmet
+    tip: Who holds the server's records
+    live: trophies
+    guide:
+      - "The trophy hall has statues of the players with the most deaths, the most diamonds mined and the longest flights."
+      - "A statue changes by itself when someone takes the record. Everything you did before counts too."
+    tools-permission: trophyhall.admin
+    tools:
+      - {label: "Place a trophy", icon: "golden_helmet gold_helmet", tip: "Look at the top of a block first", show: "trophies place {pick:Which trophy?}"}
+      - {label: "Remove the nearest", icon: "barrier blocks/barrier", tip: "Within 5 blocks", show: "trophies remove", confirm: "This takes away the trophy closest to you."}
+      - {label: "Where they are", icon: "compass_00 compass_item", show: "trophies list"}
+
+  days:
+    order: 90
+    plugin: DayCounter
+    name: Day counter
+    icon: clock_00 clock_item
+    tip: The day in the corner of your screen
+    about:
+      - "The counter in the corner shows which day it is in this world. It needs the server's resource pack."
+    buttons:
+      - {label: "Counter on or off", icon: "clock_00 clock_item", show: "daycounter"}
+    tools-permission: daycounter.admin
+    tools:
+      - {label: "Try the new-day pop-up", icon: "clock_00 clock_item", run: "daycounter test"}
+      - {label: "Reload settings", icon: "comparator", show: "daycounter reload"}

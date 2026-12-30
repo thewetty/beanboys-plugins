@@ -1,0 +1,15 @@
+name: NewYearParty
+version: 1.0.0
+main: net.thewetty.newyear.NewYearPartyPlugin
+api-version: '26.3'
+description: A countdown, fireworks and a small gift at midnight on New Year's Eve
+softdepend: [DayCounter, BeanBank]
+commands:
+  newyear:
+    description: Time left until the New Year, and the party controls for ops
+    usage: /newyear
+    aliases: [newyears, nye]
+permissions:
+  newyearparty.admin:
+    description: Rehearse, stop and reload the party
+    default: op

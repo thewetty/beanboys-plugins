@@ -11,6 +11,8 @@ Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one work
 - [BeanBank](beanbank/): in-game money, clans with a shared vault, safe trading and a market between players
 - [ClanMap](clanmap/): the boss and your clanmates on Xaero's maps, and `/find` for everyone
 - [BedrockModels](bedrockmodels/): shows the custom models to Bedrock players who join through Geyser
+- [BeanMenu](beanmenu/): one menu and guidebook for all of it, on Java and Bedrock
+- [NewYearParty](newyearparty/): countdown, harmless fireworks and a gift at midnight on New Year's Eve
 
 ## DragonWings
 

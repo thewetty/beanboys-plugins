@@ -1,0 +1,16 @@
+name: BeanMenu
+version: 1.0.0
+main: net.thewetty.beanmenu.BeanMenuPlugin
+bootstrapper: net.thewetty.beanmenu.MenuBootstrap
+api-version: '26.3'
+description: One menu and guidebook for everything on the server
+permissions:
+  beanmenu.admin:
+    description: Reload the menu and open it for somebody else
+    default: op
+dependencies:
+  server:
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+      join-classpath: true

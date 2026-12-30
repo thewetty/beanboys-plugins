@@ -1,0 +1,39 @@
+# After editing, type "newyear reload" in the console. No restart needed.
+
+# Whose midnight it is.
+time-zone: America/New_York
+# How that is written on screen.
+time-zone-name: Eastern
+
+# auto is the next January 1, every year. For another moment write it like 2027-01-01T00:00
+midnight: auto
+
+# Chat reminders, this many minutes before midnight.
+reminders: [60, 30, 10, 5, 1]
+
+# The countdown bar at the top appears this many minutes before midnight.
+bar-minutes: 10
+
+# How long the fireworks last after midnight, in seconds.
+fireworks-seconds: 60
+
+# Everyone sees a clear night sky during the show. The real time and weather do not change.
+night-sky: true
+
+# The year in lights in the sky.
+year-in-the-sky: true
+
+# Sounds of the countdown and the tune after midnight (Auld Lang Syne). 0 turns them off.
+volume: 0.7
+
+# Once per player per year. Set an amount to 0 to leave it out.
+gift:
+  # A golden clock with the player's name and the date.
+  keepsake: true
+  # Plain rockets without stars. They hurt nobody and also work with an elytra.
+  rockets: 16
+  cake: 1
+  # Needs the BeanBank plugin. Without it, this part is skipped.
+  beans: 250
+  # Someone who joins this many minutes after midnight still gets the gift.
+  late-minutes: 10

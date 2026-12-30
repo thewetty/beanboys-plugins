@@ -1,0 +1,22 @@
+# The party's page in the server menu. Used by the BeanMenu plugin, if it is installed.
+sections:
+  newyear:
+    order: 5
+    plugin: NewYearParty
+    name: New Year's party
+    icon: firework_rocket fireworks
+    tip: Countdown, fireworks and a gift
+    live: newyear
+    guide:
+      - "On New Year's Eve we count down to midnight Eastern together, and then the sky lights up."
+      - ""
+      - "Be online at midnight for a gift. If your inventory is full, make some room and it comes by itself."
+      - ""
+      - "The fireworks can't hurt anyone or break anything."
+    tools-permission: newyearparty.admin
+    tools:
+      - {label: "Rehearse, only for me", icon: "firework_rocket fireworks", tip: "Nobody else sees it, no gifts", run: "newyear rehearse"}
+      - {label: "Rehearse for everyone", icon: "bell", tip: "No gifts", run: "newyear rehearse all", confirm: "Everyone online sees the whole show. Nobody gets a gift yet."}
+      - {label: "Stop the show", icon: "barrier blocks/barrier", run: "newyear stop"}
+      - {label: "Is everything ready?", icon: "spyglass", show: "newyear status"}
+      - {label: "Reload settings", icon: "comparator", show: "newyear reload"}

@@ -1,0 +1,16 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>net.thewetty</groupId><artifactId>BeanMenu</artifactId><version>1.0.0</version><packaging>jar</packaging>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <paper.version>26.3.build.206-stable</paper.version>
+  </properties>
+  <repositories><repository><id>papermc</id><url>https://repo.papermc.io/repository/maven-public/</url></repository></repositories>
+  <dependencies>
+    <dependency><groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId><version>${paper.version}</version><scope>provided</scope></dependency>
+    <!-- Geyser-Spigot.jar from https://modrinth.com/plugin/geyser, saved as lib/geyser.jar. Only used to compile. -->
+    <dependency><groupId>org.geysermc.geyser</groupId><artifactId>geyser</artifactId><version>local</version><scope>system</scope><systemPath>${project.basedir}/lib/geyser.jar</systemPath></dependency>
+  </dependencies>
+  <build><finalName>BeanMenu-${project.version}</finalName></build>
+</project>

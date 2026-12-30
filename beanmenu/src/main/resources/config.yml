@@ -1,0 +1,13 @@
+# BeanMenu settings. After a change type: menu reload   (no slash in the console)
+
+# The name at the top of the menu.
+title: "BeanBoys"
+
+# Lines shown at the top of the menu, for example: ["Party on Thursday at midnight!"]
+news: []
+
+# How many times a player is told about the menu when they join. 0 turns it off.
+join-tips: 3
+
+# Parts to leave out, for example: [railway, trophies]
+hide: []
