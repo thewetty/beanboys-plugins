@@ -75,10 +75,10 @@ final class Bodies {
 
     private static void coat(Mob b, Kind kind, FileConfiguration config) {
         if (b instanceof Wolf wolf) {
-            NamespacedKey key = NamespacedKey.minecraft(config.getString("shadow-coat", "ashen").toLowerCase(Locale.ROOT));
+            NamespacedKey key = NamespacedKey.minecraft(config.getString("shadow-coat", "black").toLowerCase(Locale.ROOT));
             Wolf.Variant coat = io.papermc.paper.registry.RegistryAccess.registryAccess()
                     .getRegistry(io.papermc.paper.registry.RegistryKey.WOLF_VARIANT).get(key);
-            wolf.setVariant(coat == null ? Wolf.Variant.ASHEN : coat);
+            wolf.setVariant(coat == null ? Wolf.Variant.BLACK : coat);
         } else if (b instanceof Cat cat) {
             // Grey with a white chest, and stripy.
             cat.setCatType(kind == Kind.JASPER ? Cat.Type.JELLIE : Cat.Type.TABBY);

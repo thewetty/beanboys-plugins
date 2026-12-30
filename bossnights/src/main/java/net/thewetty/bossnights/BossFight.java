@@ -1227,6 +1227,12 @@ final class BossFight {
         audience.clear();
     }
 
+    /** Where to show him on a map: his own place once he is there, the middle of the arena before. */
+    java.util.Map<String, Object> onMap(String id) {
+        return BossNightsPlugin.mapEntry(id, kind, boss == null ? centre : boss.getLocation(), boss == null ? "countdown" : "fighting",
+                startedAt + 1000L * Math.clamp(config.getInt("countdown-seconds", 30), 3, 600));
+    }
+
     String describe() {
         if (boss == null) {
             return "The boss is about to rise. Players inside the arena: " + fighters().size() + ".";

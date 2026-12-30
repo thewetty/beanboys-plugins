@@ -371,7 +371,7 @@ final class Companions implements Listener, TabExecutor {
     }
 
     private Material coat() {
-        return switch (plugin.getConfig().getString("shadow-coat", "ashen").toLowerCase(Locale.ROOT)) {
+        return switch (plugin.getConfig().getString("shadow-coat", "black").toLowerCase(Locale.ROOT)) {
             case "black" -> Material.BLACK_WOOL;
             case "snowy" -> Material.WHITE_WOOL;
             case "chestnut", "rusty", "woods", "striped", "spotted" -> Material.BROWN_WOOL;

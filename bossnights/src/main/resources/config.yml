@@ -2,7 +2,7 @@
 # Changes apply to the next fight.
 
 # Shadow's coat: pale, black, ashen, chestnut, rusty, snowy, spotted, striped or woods.
-shadow-coat: ashen
+shadow-coat: black
 
 # Seconds between /bossnight start and the boss rising, so everyone can gather.
 countdown-seconds: 30
@@ -55,3 +55,25 @@ reward:
 # Everyone who helps beat a boss wins a tiny version of him that follows them around (/bosspet).
 # false hides them all. Nobody loses the ones they won.
 companions: true
+
+# Boss nights that start by themselves at a random open place in the wild.
+schedule:
+  enabled: true
+  time-zone: America/New_York
+  days: [Friday, Saturday]
+  # 24 hour clock.
+  time: "20:00"
+  # They take turns in this order.
+  bosses: [shadow, jasper, jimmy, suckalot, hollow]
+  # Everyone gets the coordinates this long before the start, and again at 5 minutes and 1 minute.
+  warning-minutes: 15
+  # Skipped if fewer players than this are online before the start.
+  minimum-players: 2
+  # The boss waits this long for someone to arrive, then goes home.
+  wait-minutes: 15
+  # The place is this many blocks from the world spawn, and only in terrain that exists already.
+  world: world
+  nearest: 400
+  farthest: 2500
+  # Places where players have spent more time than this are left alone, and so is anything that looks built.
+  quiet-minutes: 15
