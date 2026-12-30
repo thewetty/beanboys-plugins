@@ -14,7 +14,7 @@
 # Prints ADD-ONS INSTALLED, or NOT INSTALLED with the reason.
 P=${PAPER_DIR:-/home/minecraft_server/minecraft/paper}
 JAVA_START=${JAVA_START:-"java -Xms6G -Xmx12G -jar paper.jar --nogui"}
-PIN=6665df6022906fabc959c89a858dd68f380972ea
+PIN=c530edd99597c7f43887e50429bb99ffaa430fca
 U=${ADDONS_URL:-https://raw.githubusercontent.com/thewetty/beanboys-plugins/$PIN}
 # plugin-version, folder in the repository, SHA-256
 WANT="
@@ -22,7 +22,7 @@ BeanBank-1.1.0        beanbank/dist        3180e63d95413b746b7a9f977cca60e95f7a8
 CommunityQuests-1.1.0 communityquests/dist b3c0acf2c7b4773f25e741cb0da98a3e41d51cb5ae266fd65a2a2fab88bfe5a1
 BossNights-1.2.0      bossnights/dist      f5eb856d581a2b0e74272cbc56b1275d04af4f45b2c0d62a7b2bc7c4fbf43433
 ClanMap-1.0.0         clanmap/dist         ec8fcc6dc3dfcefd3d7ec700e4e3521708a203e2d72cc7da77d1b4fdbeab756c
-BedrockModels-1.1.0   bedrockmodels/dist   bd1ab3a34fe6ec89246661efbd7c4fe45107049d48684659a1bd08d561c7cdec
+BedrockModels-1.2.0   bedrockmodels/dist   59e2221ef33fb1218535bfb5c2cbb0739f6e0d90c4d158aebcaf525be1efe0a2
 BeanMenu-1.0.0        beanmenu/dist        951108b24dcefa1632f5c8090b4692ed521e435b4e03ed2b04d18333da8acd8c
 NewYearParty-1.0.0    newyearparty/dist    3a329b827773d4c162c3322d6bca779fe526881a8c0eaee094de1191a26c5ccc
 BeanBrew-1.0.0        beanbrew/dist        5f977fdec58169f036884958643d812b20dd1b2e147fa3c05f0ebe76e4ccdb8a
