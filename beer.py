@@ -1,8 +1,8 @@
 """A beer cooler backpack: far too many cans. The can design is our own. Same units as rupert.py; +z is behind the wearer."""
-import random
+import os, random
 from PIL import Image
 PX = 128
-COL = {"silver": (200, 205, 212), "dsilver": (150, 156, 166), "blue": (38, 84, 160), "cooler": (196, 48, 48), "white": (240, 240, 236), "ice": (190, 226, 244), "strap": (52, 52, 60), "straw": (240, 208, 80), "foam": (255, 250, 232), "dark": (70, 74, 84), "gold": (232, 176, 52)}
+COL = {"silver": (200, 205, 212), "dsilver": (150, 156, 166), "blue": (38, 84, 160), "cooler": (104, 26, 36), "white": (250, 222, 164), "ice": (190, 226, 244), "strap": (52, 52, 60), "straw": (240, 208, 80), "foam": (255, 250, 232), "dark": (70, 74, 84), "gold": (232, 176, 52)}
 NAMES = list(COL)
 def texture():
     r = random.Random(11); im = Image.new('RGBA', (PX, PX))
@@ -11,11 +11,8 @@ def texture():
             for x in range(16):
                 k = r.choice((-6, 0, 0, 6)) if n not in ("silver", "foam") else (12 if x % 5 == 1 else r.choice((-4, 0)))
                 im.putpixel((i % 8 * 16 + x, i // 8 * 16 + y), tuple(max(0, min(255, c + k)) for c in COL[n]) + (255,))
-    # Front of the cooler: a big foaming mug.
-    art = ["................", "....FFFFFF......", "...FFFFFFFF.....", "...FFFFFFFFWW...", "...GFGGFGGGW.W..", "...GGGGFGGGW.W..", "...GLGGGGGGW.W..", "...GLGGGGGGW.W..", "...GLGGGGGGWW...", "...GGGGGGGG.....", "...WWWWWWWW.....", "................"]
-    k = {"F": COL["foam"], "G": COL["gold"], "W": COL["white"], "L": (252, 214, 110), ".": COL["cooler"]}
-    for y, row in enumerate(art):
-        for x, c in enumerate(row): im.putpixel((x, 64 + y), k[c] + (255,))
+    # Front of the cooler: the BeanBoys logo, redrawn small.
+    im.paste(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "beanboys_logo.png")).convert("RGBA"), (0, 64))
     return im
 def box(a, b, c, rot=None):
     i = NAMES.index(c); u, v = i % 8 * 2, i // 8 * 2; w, h, d = (min(b[k] - a[k], 16) / 8 for k in range(3))
@@ -34,7 +31,7 @@ def model():
          box((3.7, 3.2, 10.9), (12.3, 3.7, 16.2), "ice")]
     for x, y, z in ((4.4, 3.5, 15), (6.7, 3.6, 12), (9.2, 3.5, 15.2), (11.2, 3.6, 13.3), (7.4, 3.5, 14.9), (4.6, 3.6, 12.2)): e.append(box((x - .5, y, z - .5), (x + .5, y + .8, z + .5), "ice"))
     for c in ((5, 2.9, 14.9, "z", 14), (8, 3.3, 15.1), (11, 2.9, 14.9, "z", -14), (6.5, 4, 13.2, "z", 8), (9.6, 4, 13.2, "x", 9), (8.1, 6.6, 14.3, "z", 20)): e += can(*c)
-    face = box((4.6, -4.9, 16.4), (11.4, 1.7, 16.5), "cooler"); face["faces"]["south"]["uv"] = [0, 8, 2, 9.5]; e.append(face)
+    face = box((3.4, -4, 16.4), (12.6, 1, 16.5), "cooler"); face["faces"]["south"]["uv"] = [0, 8, 13.75, 15.5]; e.append(face)
     for y in (-4.9, -1.4): e += can(2.2, y, 12.4) + can(13.8, y, 12.4) + can(2.2, y, 14.6) + can(13.8, y, 14.6)                    # side holsters
     e += both((1, -3.4, 11.2), (3.4, -2.9, 15.8), "strap") + both((1, .1, 11.2), (3.4, .6, 15.8), "strap")
     for x, y in ((5.2, -10.4), (8, -11.8), (10.9, -10.8)): e += [box((x - .1, y + 3.2, 14), (x + .1, -5.8, 14.2), "strap")] + can(x, y, 14.1, "z", 12 if x < 8 else -10)     # empties on strings
