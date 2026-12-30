@@ -56,6 +56,7 @@ final class BossFight {
     private static final Particle.DustOptions GREEN = new Particle.DustOptions(Color.fromRGB(140, 200, 60), 2.5f);
     private static final Particle.DustOptions PURPLE = new Particle.DustOptions(Color.fromRGB(150, 60, 220), 1.8f);
 
+    private final long startedAt = System.currentTimeMillis();
     private final BossNightsPlugin plugin;
     private final FileConfiguration config;
     private final Location centre;
@@ -1122,6 +1123,7 @@ final class BossFight {
             }
             reward(Bukkit.getPlayer(id), at, prizes);
             plugin.companions().unlock(id, kind);
+            pay(id);
         }
     }
 
@@ -1146,6 +1148,21 @@ final class BossFight {
         } else if (restTicks % 8 == 0) {
             Bodies.sit(boss);
             world.spawnParticle(Particle.HEART, boss.getLocation().add(0, kind.height * 0.9, 0), 3, 1.2, 0.6, 1.2, 0, null, true);
+        }
+    }
+
+    /** The bank tells the player itself. Paying twice for one fight is impossible, because of the id. */
+    private void pay(UUID player) {
+        int amount = config.getInt("reward.money." + kind.id(), 0);
+        if (amount <= 0 || !Bukkit.getPluginManager().isPluginEnabled("BeanBank")) {
+            return;
+        }
+        try {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
+                    "bank payout " + player + " " + amount + " boss-" + kind.id() + "-" + startedAt + " Beat " + kind.title);
+        } catch (RuntimeException ex) {
+            // Trouble at the bank must not cost anyone their other prizes.
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not pay the reward for " + kind.title, ex);
         }
     }
 

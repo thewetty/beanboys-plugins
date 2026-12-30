@@ -44,6 +44,13 @@ reward:
   experience: 500
   # Also a book one enchantment level above the normal limit, and two extra strong potions.
   special-loot: true
+  # Paid to every fighter through the BeanBank plugin. Without that plugin, or at 0, nothing is paid.
+  money:
+    shadow: 250
+    jasper: 250
+    jimmy: 250
+    suckalot: 500
+    hollow: 250
 
 # Everyone who helps beat a boss wins a tiny version of him that follows them around (/bosspet).
 # false hides them all. Nobody loses the ones they won.

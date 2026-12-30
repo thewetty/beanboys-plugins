@@ -1,4 +1,4 @@
-# BossNights 1.0.0
+# BossNights 1.0.1
 
 Group boss fights for Paper 26.3 that never damage the world. No resource pack and no other plugin needed.
 
@@ -10,6 +10,8 @@ Group boss fights for Paper 26.3 that never damage the world. No resource pack a
 | `/bosspet [name or off]` | everyone | Chooses the companion that follows you |
 
 From the console, add a player to `start`: `bossnight start shadow <player>`.
+
+If the BeanBank plugin is installed, every fighter is also paid (amounts in config.yml).
 
 Every fighter who lands a hit gets a trophy, 500 experience, one of two books, 2 potions, and the boss's companion for good.
 
