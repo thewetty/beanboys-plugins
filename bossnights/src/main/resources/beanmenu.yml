@@ -19,7 +19,7 @@ sections:
       - "Everyone who lands a hit on a beaten boss wins a trophy, experience, a book that is better than normal, two special potions and a tiny version of the boss."
       - "Your tiny boss follows you for as long as you like. Pick which one here."
     buttons:
-      - {label: "Call The BeanBoy", icon: "diamond_pickaxe", tip: "He helps in a boss fight, for levels or beans", run: "beanboy"}
+      - {label: "Call The BeanBoy", icon: "diamond_pickaxe", tip: "Helps during a boss fight. Normally 15 levels or 150 beans", run: "beanboy {pick:How do you want to pay?}"}
       - {label: "Rupert's notes", icon: "written_book book_written", tip: "Who the bosses are, and how to beat them", run: "bosslore {pick:Which boss?}"}
       - {label: "Call my tiny boss", icon: "bone", tip: "Pick one you have won", run: "bosspet {pick!off:Who should follow you?}"}
       - {label: "Send it home", icon: "lead", tip: "Nobody follows you", show: "bosspet off"}
