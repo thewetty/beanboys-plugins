@@ -1,0 +1,39 @@
+# BeanBank: money, clans and trading.
+# After editing, type "bank reload" in the console. No restart needed.
+# All amounts are whole numbers. Money is only a number in the bank: nobody drops it when they die.
+
+currency:
+  one: bean
+  many: beans
+  # The item that stands for money in the trade window.
+  icon: COCOA_BEANS
+
+# What a player has the first time they join.
+starting-money: 100
+
+# How players earn. Set an amount to 0 to turn that one off.
+earn:
+  # The day changes at midnight in this time zone.
+  time-zone: America/New_York
+  # The first time a player joins each day.
+  daily-bonus: 50
+  # For every 10 minutes of really playing (standing still AFK does not count), up to the limit per day.
+  playing-10-minutes: 10
+  playing-daily-limit: 120
+  # For each hostile mob, up to the limit per day. Endermen and mobs from spawners never count.
+  hostile-mob: 1
+  hostile-mob-daily-limit: 100
+  # For each new advancement, by its frame.
+  advancement-task: 20
+  advancement-goal: 50
+  advancement-challenge: 100
+
+clans:
+  # What it costs to start a clan.
+  price: 0
+  # Show the clan name in front of its members' chat messages.
+  show-in-chat: true
+
+trade:
+  # How close two players must be, in blocks. 0 means anywhere.
+  max-distance: 0

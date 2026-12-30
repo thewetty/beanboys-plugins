@@ -367,6 +367,7 @@ public final class CommunityQuestsPlugin extends JavaPlugin implements Listener 
             if (f.paid.add(id)) {
                 give = f.items;
                 p.giveExpLevels(f.levels);
+                payMoney(p, f);
                 p.sendMessage(tag().append(text("Your reward for " + f.title + ": ", NamedTextColor.GRAY))
                         .append(rewardLine(f.levels, f.items)));
                 changed = true;
@@ -393,6 +394,15 @@ public final class CommunityQuestsPlugin extends JavaPlugin implements Listener 
             dirty = true;
             save();
             p.saveData();
+        }
+    }
+
+    /** Asks BeanBank to pay, if it is there. It pays each player once per id, and tells them itself. */
+    private void payMoney(Player p, Finished f) {
+        long money = getConfig().getLong("reward-money", 500);
+        if (money > 0 && getServer().getPluginManager().isPluginEnabled("BeanBank")) {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "bank payout " + p.getUniqueId() + " " + money
+                    + " quest-" + f.until + " Community quest " + f.title);
         }
     }
 

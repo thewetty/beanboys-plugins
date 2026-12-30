@@ -1,5 +1,5 @@
 name: CommunityQuests
-version: 1.0.0
+version: 1.1.0
 main: net.thewetty.communityquests.CommunityQuestsPlugin
 api-version: '26.3'
 description: A weekly goal the whole server works on together, with a shared reward

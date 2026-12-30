@@ -1,0 +1,26 @@
+name: BeanBank
+version: 1.0.0
+main: net.thewetty.beanbank.BeanBankPlugin
+api-version: '26.3'
+description: In-game money, clans with a shared vault, and safe trading
+commands:
+  bank:
+    description: See your money and what happened to it
+    usage: /bank
+    aliases: [beans, balance, bal]
+  pay:
+    description: Send money to another player
+    usage: /pay <player> <amount>
+  clan:
+    description: Make a clan, invite people and share money
+    usage: /clan
+  cc:
+    description: Talk to your clan only
+    usage: /cc <message>
+  trade:
+    description: Swap items and money with another player
+    usage: /trade <player>
+permissions:
+  beanbank.admin:
+    description: Give, take, check and reload
+    default: op

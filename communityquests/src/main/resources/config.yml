@@ -8,6 +8,9 @@ time-zone: America/New_York
 # Players who were away have this many days to join and still get a finished quest's reward.
 reward-days: 28
 
+# Money that everyone also gets for each finished quest. Needs the BeanBank plugin. 0 turns it off.
+reward-money: 500
+
 # Volume of the celebration, from 0 (silent) to 1.
 sound-volume: 0.7
 
