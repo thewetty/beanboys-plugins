@@ -14,11 +14,12 @@ A small Paper 26.3 plugin that shows cosmetics on the players named in its confi
 
 - **Ender Dragon wings** that flap. When a wearer puts on an elytra, the back wings give way and the elytra itself takes on a dragon look.
 - **Teddy bear backpack**, which hides while the wearer has an elytra on.
-- **Rupert the robot backpack**, which does the same. Any other backpack model in the pack can be given to players under `backpacks` in the config.
+- **Rupert the robot backpack** and **beer cooler backpack**, which do the same. Any other backpack model in the pack can be given to players under `backpacks` in the config.
+- **Join gags**: a random chat line and sounds when a chosen player joins.
 
 Files:
 
-- `dist/DragonWings-1.3.0.jar`: the plugin
+- `dist/DragonWings-1.4.0.jar`: the plugin
 - `dist/DragonWings-pack.zip`: the resource pack (the back wings use the game's own dragon texture by name; it contains no Mojang artwork)
 - `make_pack.py`: rebuilds the pack, for example `python3 make_pack.py pack-src DragonWings-pack.zip` (needs Pillow)
 

@@ -9,14 +9,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.SoundCategory;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
@@ -296,6 +300,40 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         sendPack(e.getPlayer());
+        ConfigurationSection gags = getConfig().getConfigurationSection("join-gags");
+        if (gags != null) {
+            for (String key : gags.getKeys(false)) {
+                ConfigurationSection gag = gags.getConfigurationSection(key);
+                if (gag != null && gag.getStringList("players").stream().anyMatch(e.getPlayer().getName()::equalsIgnoreCase)) {
+                    UUID id = e.getPlayer().getUniqueId();
+                    // Wait until the player's game has finished loading in, or they miss the sounds.
+                    getServer().getScheduler().runTaskLater(this, () -> playGag(id, gag), 60L);
+                }
+            }
+        }
+    }
+
+    /** One random line in chat for everyone, then the sounds, half a second apart, around the player. */
+    private void playGag(UUID id, ConfigurationSection gag) {
+        Player p = Bukkit.getPlayer(id);
+        if (p == null) {
+            return;
+        }
+        List<String> lines = gag.getStringList("messages");
+        if (!lines.isEmpty()) {
+            ThreadLocalRandom random = ThreadLocalRandom.current();
+            Bukkit.broadcast(MiniMessage.miniMessage().deserialize(lines.get(random.nextInt(lines.size())),
+                    Placeholder.unparsed("player", p.getName()),
+                    Placeholder.unparsed("number", String.valueOf(random.nextInt(24, 100)))));
+        }
+        long delay = 0;
+        for (String sound : gag.getStringList("sounds")) {
+            getServer().getScheduler().runTaskLater(this, () -> {
+                if (p.isOnline() && !p.isDead()) {
+                    p.getWorld().playSound(p.getLocation(), sound, SoundCategory.PLAYERS, 1f, 1f);
+                }
+            }, delay += 10);
+        }
     }
 
     @EventHandler

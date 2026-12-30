@@ -8,6 +8,16 @@ teddy-backpack-wearers: []
 # Other backpacks, by the name of their model in the resource pack.
 backpacks:
   rupert_backpack: []
+  beer_cooler: []
+
+# A chat line (picked at random) and sounds when one of these players joins.
+# <player> is their name and <number> is a random number from 24 to 99.
+join-gags:
+  beer:
+    players: []
+    messages:
+      - "<gold><player> has arrived with <number> cold ones."
+    sounds: [entity.generic.drink, entity.generic.drink, entity.player.burp]
 
 # Resource pack that holds the wing model. Leave url empty to send nothing.
 resource-pack:

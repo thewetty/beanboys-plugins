@@ -55,11 +55,12 @@ for name, base in {"fur": (150, 98, 56), "cream": (226, 190, 146), "dark": (38, 
             n = rnd.choice((-9, -4, 0, 0, 4, 8)) if name != "dark" else 0
             im.putpixel((CELL[name][0] * 16 + x, CELL[name][1] * 16 + y), tuple(c + n for c in base) + (255,))
 p = os.path.join(out, 'assets/dragonwings/textures/item/teddy_backpack.png'); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p)
-# Rupert the robot backpack, drawn the same way around the neck.
-import rupert
-put('assets/dragonwings/models/item/rupert_backpack.json', {"textures": {"0": "dragonwings:item/rupert_backpack", "particle": "dragonwings:item/rupert_backpack"}, "elements": rupert.model()})
-put('assets/dragonwings/items/rupert_backpack.json', {"model": {"type": "minecraft:model", "model": "dragonwings:item/rupert_backpack"}})
-rupert.texture().save(os.path.join(out, 'assets/dragonwings/textures/item/rupert_backpack.png'))
+# Backpacks with their own file, drawn the same way around the neck.
+import beer, rupert
+for name, mod in {"rupert_backpack": rupert, "beer_cooler": beer}.items():
+    put(f'assets/dragonwings/models/item/{name}.json', {"textures": {"0": f"dragonwings:item/{name}", "particle": f"dragonwings:item/{name}"}, "elements": mod.model()})
+    put(f'assets/dragonwings/items/{name}.json', {"model": {"type": "minecraft:model", "model": f"dragonwings:item/{name}"}})
+    mod.texture().save(os.path.join(out, f'assets/dragonwings/textures/item/{name}.png'))
 # An elytra worn by a wing wearer uses this look instead of the normal one.
 put('assets/dragonwings/equipment/dragon_elytra.json', {"layers": {"wings": [{"texture": "dragonwings:dragon_elytra"}]}})
 tex = os.path.join(out, 'assets/dragonwings/textures/entity/equipment/wings/dragon_elytra.png')
