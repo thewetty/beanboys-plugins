@@ -76,10 +76,7 @@ join-gags:
     players:
       - "$WHO"
     messages:
-      - "<gold><bold><player></bold> stumbles in carrying <number> Coors Lights. <gray>None of them are for you."
-      - "<gold><bold><player></bold> has joined. <gray>So have <number> Coors Lights."
-      - "<gold>The Coors Light supply just dropped by <number>. <gray>Welcome back, <player>."
-      - "<gold><bold><player></bold> is on Coors Light number <number>. <gray>Please do not let him near the railway."
+      - "<gold><player> has arrived with <number> cold ones."
     sounds: [entity.generic.drink, entity.generic.drink, entity.generic.drink, entity.player.burp]
 GAG
 [ "$(grep -cE "$PIN/dist/DragonWings-pack.zip|ff59929674e06fed7f12ca161ad302e955b54f9e" "$W/config.yml")" = 2 ] || no "the DragonWings config looks different than expected"
