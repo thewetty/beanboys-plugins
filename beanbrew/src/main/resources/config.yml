@@ -1,0 +1,80 @@
+# After changing something here, type "brew reload" in the console. No restart needed.
+#
+# Players on the block list (blocked.yml in this folder) are sold apple juice instead, and any can that reaches them
+# turns into apple juice. The cooler stays closed for EVERYONE until that list names at least one player.
+# Fill it with: brew block <player> [first day they may have the real one, such as 2032-01-01]
+
+# What the drink is called. Change it with: brew name <name>
+drink-name: "Cold One"
+juice-name: "Apple Juice"
+
+# How many in a pack, and what the pack costs. The juice costs the same.
+packs:
+  1: 15
+  6: 80
+  30: 375
+
+# How long one can lasts, in seconds of play. Each can drunk starts this again; when it runs out you drop one level.
+seconds-per-can: 150
+
+# From this many cans at once the good effects stop, and hiccups, a wobbly view and slow legs start.
+# Apple juice has the same good effects and never does this.
+too-many: 5
+# At this many the cooler cuts you off until some of it has worn off.
+cut-off: 7
+# The wobbly view. Turn it off if it makes someone feel sick.
+wobble: true
+
+# The day somebody is let in starts at midnight here.
+time-zone: "America/New_York"
+
+# The can. Without a link, or for players who refuse the pack and on Bedrock, it looks like a normal potion.
+resource-pack:
+  url: ""
+  sha1: ""
+  prompt: "Shows the cans in the cooler."
+
+# Said to the drinker, one at random. {drink} is the name of the drink, {n} how many cans they have had in all.
+lines:
+  - "Ahhh. As cold as the top of the mountain."
+  - "The mountains on the can are blue. That means it is ready."
+  - "The mountains on the can just turned blue. So did your fingers."
+  - "Psssht. The best sound in the Overworld."
+  - "Number {n}. Who is counting? The server is."
+  - "Cold as a frozen peak, smooth as packed ice."
+  - "That {drink} went down like an elytra in the rain."
+  - "Brewed without a brewing stand."
+  - "One {drink} closer to understanding redstone."
+  - "Tastes like a snow biome, in a good way."
+  - "A villager would charge 40 emeralds for that {drink}."
+  - "Tap the mountains, says the can. You tapped them."
+too-many-lines:
+  - "Is the Nether roof supposed to spin?"
+  - "You feel ready to fight the Warden. You are not."
+  - "Your boots are on the wrong feet. Both of them."
+  - "The creeper seems nice. Go hug it. Do not go hug it."
+  - "You told a sheep that you love it."
+cut-off-lines:
+  - "The bartender takes your keys. And your boat."
+  - "You have had enough. Drink a bucket of milk and sit down."
+  - "No more {drink} for you. Here is a bread."
+
+juice-lines:
+  - "Ahhh. Pressed from the finest oak leaf apples."
+  - "Tastes like recess."
+  - "Number {n}. Your teeth would like a word."
+  - "You stuck the straw in without spilling. Legendary."
+  - "One hundred percent apple. Zero percent golden."
+  - "Refreshing. A horse nearby looks jealous."
+  - "That is some very fancy {drink}."
+
+# Told to everyone when somebody has drunk this many in all.
+milestones:
+  1: "{player} cracked open their first {drink}."
+  30: "{player} finished a whole 30 rack of {drink}. One at a time, we hope."
+  100: "{player} has had 100 cans of {drink}. The mountains salute you."
+  500: "{player} has had 500 cans of {drink}. The recycling farm is overflowing."
+juice-milestones:
+  1: "{player} poked the straw into their first {drink}."
+  30: "{player} has had 30 {drink} boxes. Bathroom break!"
+  100: "{player} has had 100 {drink} boxes and is now part apple."

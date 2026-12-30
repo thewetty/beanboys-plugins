@@ -1,0 +1,18 @@
+name: BeanBrew
+version: 1.0.0
+main: net.thewetty.beanbrew.BeanBrewPlugin
+api-version: '26.3'
+description: A cold drink bought with BeanBank money, with small effects that add up and wear off
+depend: [BeanBank]
+commands:
+  cooler:
+    description: Buy a cold one
+    usage: /cooler
+  brew:
+    description: Settings for the cooler
+    usage: /brew
+    permission: beanbrew.admin
+permissions:
+  beanbrew.admin:
+    description: Block players, rename the drink, reload
+    default: op

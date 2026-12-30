@@ -1,0 +1,12 @@
+sections:
+  cooler:
+    order: 47
+    name: The Cooler
+    icon: potion potion_bottle_drinkable
+    tip: Cold drinks for beans
+    command: cooler
+    guide:
+      - "The cooler sells cold drinks for beans. Each one gives you a small boost for a few minutes, and a few in a row add up."
+      - "Don't overdo it. Milk helps."
+    buttons:
+      - {label: "Open the cooler", icon: "potion potion_bottle_drinkable", run: "cooler"}
