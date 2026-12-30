@@ -1,4 +1,4 @@
-# BeanBank 1.0.0
+# BeanBank 1.0.1
 
 Money ("beans"), clans with a shared vault, and safe trading, for Paper 26.3. No resource pack, no other plugin needed.
 

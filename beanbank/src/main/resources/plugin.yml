@@ -1,5 +1,5 @@
 name: BeanBank
-version: 1.0.0
+version: 1.0.1
 main: net.thewetty.beanbank.BeanBankPlugin
 api-version: '26.3'
 description: In-game money, clans with a shared vault, and safe trading

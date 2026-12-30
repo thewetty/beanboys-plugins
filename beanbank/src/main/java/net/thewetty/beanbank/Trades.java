@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -64,7 +65,7 @@ final class Trades implements Listener {
     /** After an offer changes nobody can accept for this long, so a last-second swap can't slip through. */
     private static final long LOCK_MS = 2000;
     private static final long REQUEST_MS = 60_000;
-    /** How many finished trades a player's file remembers. */
+    /** How many trades a player's file remembers at least. */
     private static final int MARKS = 64;
 
     private final BeanBankPlugin plugin;
@@ -618,8 +619,12 @@ final class Trades implements Listener {
                 p.getInventory().setStorageContents(next);
                 List<String> more = new ArrayList<>(done);
                 more.add(d.id());
+                // Marks of handovers that are still open in the database must stay, however many there are:
+                // without its mark an open one would be done a second time on joining.
+                List<String> open = plugin.bank().openDeliveries(p.getUniqueId()).stream().map(Bank.Delivery::id).toList();
+                int recent = more.size() - MARKS;
                 p.getPersistentDataContainer().set(marks, PersistentDataType.LIST.strings(),
-                        List.copyOf(more.subList(Math.max(0, more.size() - MARKS), more.size())));
+                        IntStream.range(0, more.size()).filter(i -> i >= recent || open.contains(more.get(i))).mapToObj(more::get).toList());
                 save(p);
                 // It stays open in the database until the next join shows that the mark is really in the file.
             }
