@@ -8,18 +8,19 @@
 # BeanBrew's private settings come from the command and are never in this file:
 #   BREW_NAME="..." BREW_UNTIL=2040-01-01 BREW_BLOCK="Name=uuid OtherName" bash addons-4.sh
 # Without them the cooler stays closed until an op types: brew block <player> <day>
+# BOSS_MULLET="..." gives that boss another name on this server.
 # Never deletes saved data: everything in the plugins' own folders stays, also after an undo.
 # Goes on only if nobody is online. Makes and checks a full backup before changing anything.
 # Prints ADD-ONS INSTALLED, or NOT INSTALLED with the reason.
 P=${PAPER_DIR:-/home/minecraft_server/minecraft/paper}
 JAVA_START=${JAVA_START:-"java -Xms6G -Xmx12G -jar paper.jar --nogui"}
-PIN=ed172b412d63aa8ac16cc725a9a45a49d6e67769
+PIN=6665df6022906fabc959c89a858dd68f380972ea
 U=${ADDONS_URL:-https://raw.githubusercontent.com/thewetty/beanboys-plugins/$PIN}
 # plugin-version, folder in the repository, SHA-256
 WANT="
 BeanBank-1.1.0        beanbank/dist        3180e63d95413b746b7a9f977cca60e95f7a8bfb9ae4cf37bf90b2944db4d2a3
 CommunityQuests-1.1.0 communityquests/dist b3c0acf2c7b4773f25e741cb0da98a3e41d51cb5ae266fd65a2a2fab88bfe5a1
-BossNights-1.1.0      bossnights/dist      755d3f98c2cc5265d53c4df4c0900b1f3429dbc993af2a4af1976ee94f88d671
+BossNights-1.2.0      bossnights/dist      f5eb856d581a2b0e74272cbc56b1275d04af4f45b2c0d62a7b2bc7c4fbf43433
 ClanMap-1.0.0         clanmap/dist         ec8fcc6dc3dfcefd3d7ec700e4e3521708a203e2d72cc7da77d1b4fdbeab756c
 BedrockModels-1.1.0   bedrockmodels/dist   bd1ab3a34fe6ec89246661efbd7c4fe45107049d48684659a1bd08d561c7cdec
 BeanMenu-1.0.0        beanmenu/dist        951108b24dcefa1632f5c8090b4692ed521e435b4e03ed2b04d18333da8acd8c
@@ -129,6 +130,10 @@ if grep -q '^BeanBrew-' "$W/added"; then
     done
   fi
 fi
+if [ -n "$BOSS_MULLET" ]; then
+  [[ "$BOSS_MULLET" =~ ^[A-Za-z0-9\ ]+$ ]] || no "BOSS_MULLET may only have letters, digits and spaces"
+  curl -fsSL -o "$W/boss.yml" "$U/bossnights/src/main/resources/config.yml" && echo "6971ada82480b7fe73716c174854f68ee277ceffd55fcc47e7d830391c7d6a07  $W/boss.yml" | sha256sum -c --quiet || no "BossNights' settings did not download correctly"
+fi
 [ -s "$W/added" ] || no "everything is already up to date"
 
 stop_server
@@ -146,6 +151,10 @@ S=../BEFORE-ADDONS4-$T
 mkdir "$S" && cp "$W/added" "$S/" || { start_server; no "could not make a folder for the old plugins"; }
 while read -r j; do mv "plugins/$j" "$S/"; done < "$W/old"
 while read -r n; do cp "$W/$n.jar" plugins/; done < "$W/added"
+if [ -n "$BOSS_MULLET" ] && jars BossNights >/dev/null; then
+  mkdir -p plugins/BossNights; F=plugins/BossNights/config.yml; [ -f $F ] || cp "$W/boss.yml" $F
+  if grep -q '^names:' $F; then sed -i "s#^  mullet: .*#  mullet: \"$BOSS_MULLET\"#" $F; else printf '\nnames:\n  mullet: "%s"\n' "$BOSS_MULLET" >> $F; fi
+fi
 if [ $BREW = yes ]; then
   mkdir -p plugins/BeanBrew; F=plugins/BeanBrew/config.yml; [ -f $F ] || cp "$W/brew.yml" $F
   sed -i "s#^  url: .*#  url: \"https://raw.githubusercontent.com/thewetty/beanboys-plugins/$PIN/beanbrew/dist/BeanBrew-pack.zip\"#; s#^  sha1: .*#  sha1: \"1354501f5b27f06bed77d50c054035e898b0ffae\"#" $F
