@@ -4,6 +4,10 @@
 # Shadow's coat: pale, black, ashen, chestnut, rusty, snowy, spotted, striped or woods.
 shadow-coat: black
 
+# Another name for a boss, for example mullet: "The Party Guy". Leave it out or empty for his own name.
+names:
+  mullet: ""
+
 # Seconds between /bossnight start and the boss rising, so everyone can gather.
 countdown-seconds: 30
 
@@ -32,6 +36,37 @@ damage:
   decoy: 3
   suction: 5
   laser: 4
+  beam: 6
+  spin: 4
+  train: 7
+  flash: 4
+  neck: 7
+  # For getting a boss's puzzle wrong.
+  glass: 4
+  fake: 2
+  eclipse: 7
+  noise: 6
+  fireball: 5
+  wrong-platform: 7
+  dance: 4
+  stare: 6
+
+# Every boss has a puzzle (see /bosslore). Until it is solved only this share of each hit counts: 0.35 = about a third.
+# 1 turns the puzzles into a bonus instead of a must.
+guarded-damage: 0.35
+# After the puzzle is solved, hits count this much for a few seconds.
+open-damage: 1.5
+
+# The BeanBoy from the server logo helps in a boss fight when a player calls him with /beanboy.
+# The player picks how to pay. 0 takes that way to pay off the list. Beans need the BeanBank plugin.
+beanboy:
+  enabled: true
+  levels: 15
+  beans: 150
+  seconds: 60
+  per-fight: 1
+  # Health points for each swing of his pickaxe. He never lands the last blow.
+  damage: 2
 
 # Players who die in the arena during the fight, or within 30 seconds after it, keep their items and levels.
 keep-items-on-death: true
@@ -51,6 +86,13 @@ reward:
     jimmy: 250
     suckalot: 500
     hollow: 250
+    beanis: 500
+    mullet: 250
+    giga: 250
+    hush: 250
+    weepington: 250
+    conductor: 250
+    clank: 250
 
 # Everyone who helps beat a boss wins a tiny version of him that follows them around (/bosspet).
 # false hides them all. Nobody loses the ones they won.
@@ -64,7 +106,8 @@ schedule:
   # 24 hour clock.
   time: "20:00"
   # They take turns in this order.
-  bosses: [shadow, jasper, jimmy, suckalot, hollow]
+  bosses: [shadow, jasper, jimmy, suckalot, hollow, beanis, mullet, giga, conductor, clank]
+  # Two more work here and with /bossnight start: hush and weepington.
   # Everyone gets the coordinates this long before the start, and again at 5 minutes and 1 minute.
   warning-minutes: 15
   # Skipped if fewer players than this are online before the start.

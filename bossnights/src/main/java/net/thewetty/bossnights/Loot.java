@@ -41,6 +41,13 @@ final class Loot implements Listener {
             case JIMMY -> List.of(Enchantment.LOOTING, Enchantment.SWIFT_SNEAK);
             case SUCKALOT -> List.of(Enchantment.EFFICIENCY, Enchantment.FORTUNE);
             case HOLLOW -> List.of(Enchantment.POWER, Enchantment.SMITE);
+            case BEANIS -> List.of(Enchantment.FIRE_ASPECT, Enchantment.KNOCKBACK);
+            case MULLET -> List.of(Enchantment.SWEEPING_EDGE, Enchantment.LUCK_OF_THE_SEA);
+            case GIGA -> List.of(Enchantment.PROJECTILE_PROTECTION, Enchantment.IMPALING);
+            case HUSH -> List.of(Enchantment.DENSITY, Enchantment.RESPIRATION);
+            case WEEPINGTON -> List.of(Enchantment.FIRE_PROTECTION, Enchantment.PUNCH);
+            case CONDUCTOR -> List.of(Enchantment.SOUL_SPEED, Enchantment.QUICK_CHARGE);
+            case CLANK -> List.of(Enchantment.THORNS, Enchantment.BLAST_PROTECTION);
         };
     }
 
@@ -54,6 +61,13 @@ final class Loot implements Listener {
                 case JIMMY -> "Jimmy's Book of Theft";
                 case SUCKALOT -> "Sir Suckalot's Service Manual";
                 case HOLLOW -> "The Hollow King's Grimoire";
+                case BEANIS -> "THE BEANIS BOY Road Atlas";
+                case MULLET -> "The Big Book of Dance Moves";
+                case GIGA -> "Blue Book";
+                case HUSH -> "Overdue Library Book";
+                case WEEPINGTON -> "Madame Weepington's Memoirs";
+                case CONDUCTOR -> "The Midnight Timetable";
+                case CLANK -> "Clank's Maintenance Log";
             }, NamedTextColor.GOLD));
             m.lore(List.of(plain("One level above the normal limit.", NamedTextColor.LIGHT_PURPLE),
                     plain("Put it on your gear at an anvil.", NamedTextColor.GRAY)));
@@ -68,6 +82,13 @@ final class Loot implements Listener {
             case JIMMY -> "Jimmy's Secret Stash";
             case SUCKALOT -> "Turbo Mode";
             case HOLLOW -> "King's Last Breath";
+            case BEANIS -> "Roadside Snack";
+            case MULLET -> "Neon Cola";
+            case GIGA -> "Pure Blue";
+            case HUSH -> "Bottled Silence";
+            case WEEPINGTON -> "Tears of Joy";
+            case CONDUCTOR -> "Express Ticket";
+            case CLANK -> "Machine Oil";
         };
     }
 
@@ -98,6 +119,40 @@ final class Loot implements Listener {
                     add(m, PotionEffectType.STRENGTH, 3, 8);
                     add(m, PotionEffectType.RESISTANCE, 2, 8);
                     add(m, PotionEffectType.FIRE_RESISTANCE, 1, 8);
+                }
+                case BEANIS -> {
+                    add(m, PotionEffectType.HEALTH_BOOST, 3, 8);
+                    add(m, PotionEffectType.JUMP_BOOST, 3, 8);
+                    add(m, PotionEffectType.REGENERATION, 2, 1);
+                }
+                case MULLET -> {
+                    add(m, PotionEffectType.SPEED, 3, 8);
+                    add(m, PotionEffectType.HASTE, 3, 8);
+                    add(m, PotionEffectType.JUMP_BOOST, 2, 8);
+                }
+                case GIGA -> {
+                    add(m, PotionEffectType.HEALTH_BOOST, 4, 8);
+                    add(m, PotionEffectType.RESISTANCE, 2, 8);
+                    add(m, PotionEffectType.WATER_BREATHING, 1, 15);
+                }
+                case HUSH -> {
+                    add(m, PotionEffectType.INVISIBILITY, 1, 10);
+                    add(m, PotionEffectType.NIGHT_VISION, 1, 15);
+                    add(m, PotionEffectType.RESISTANCE, 2, 5);
+                }
+                case WEEPINGTON -> {
+                    add(m, PotionEffectType.SLOW_FALLING, 1, 10);
+                    add(m, PotionEffectType.WATER_BREATHING, 1, 15);
+                    add(m, PotionEffectType.REGENERATION, 2, 2);
+                }
+                case CONDUCTOR -> {
+                    add(m, PotionEffectType.SPEED, 4, 5);
+                    add(m, PotionEffectType.HASTE, 2, 5);
+                }
+                case CLANK -> {
+                    add(m, PotionEffectType.RESISTANCE, 2, 8);
+                    add(m, PotionEffectType.STRENGTH, 2, 8);
+                    add(m, PotionEffectType.ABSORPTION, 3, 5);
                 }
             }
         });

@@ -70,6 +70,13 @@ final class Companions implements Listener, TabExecutor {
             case JIMMY -> "Mini Jimmy";
             case SUCKALOT -> "Mini Suckalot";
             case HOLLOW -> "Hollow Shards";
+            case BEANIS -> "Mini Bean";
+            case MULLET -> "Mini Mullet";
+            case GIGA -> "Micro Blue";
+            case HUSH -> "Mini Hush";
+            case WEEPINGTON -> "Mini Weepington";
+            case CONDUCTOR -> "Mini Conductor";
+            case CLANK -> "Mini Clank";
         };
     }
 
@@ -327,12 +334,19 @@ final class Companions implements Listener, TabExecutor {
                 ears(m, coat, 0.53f, 0.2f, 0.075f);
             }
             case JASPER -> {
-                animal(m, Material.GRAY_WOOL, Material.WHITE_WOOL, 0.32f, 0.25f, 0.44f, 0.11f);
-                box(m, Material.WHITE_WOOL, -0.11f, 0.13f, 0.2f, 0.22f, 0.2f, 0.035f);
-                box(m, Material.GRAY_WOOL, -0.13f, 0.27f, 0.16f, 0.26f, 0.2f, 0.2f);
-                box(m, Material.WHITE_WOOL, -0.06f, 0.28f, 0.35f, 0.12f, 0.08f, 0.05f);
-                face(m, 0.36f, 0.39f, 0.06f);
-                ears(m, Material.GRAY_WOOL, 0.47f, 0.22f, 0.07f);
+                // Grey, stripy and round, with a white chest.
+                animal(m, Material.LIGHT_GRAY_CONCRETE, Material.LIGHT_GRAY_CONCRETE, 0.36f, 0.28f, 0.46f, 0.1f);
+                box(m, Material.LIGHT_GRAY_CONCRETE, -0.15f, 0.36f, -0.18f, 0.3f, 0.05f, 0.34f);
+                box(m, Material.WHITE_WOOL, -0.12f, 0.12f, 0.2f, 0.24f, 0.2f, 0.045f);
+                box(m, Material.LIGHT_GRAY_CONCRETE, -0.13f, 0.27f, 0.16f, 0.26f, 0.2f, 0.2f);
+                box(m, Material.WHITE_WOOL, -0.05f, 0.275f, 0.35f, 0.1f, 0.05f, 0.03f);
+                box(m, Material.PINK_TERRACOTTA, -0.02f, 0.32f, 0.355f, 0.04f, 0.025f, 0.03f);
+                for (int i = -1; i <= 1; i++) {
+                    box(m, Material.GRAY_CONCRETE, i * 0.04f - 0.008f, 0.42f, 0.352f, 0.016f, 0.052f, 0.012f);
+                    box(m, Material.GRAY_CONCRETE, -0.182f, 0.2f, i * 0.12f - 0.02f, 0.364f, 0.182f, 0.035f);
+                }
+                face(m, 0.36f, 0.375f, 0.065f);
+                ears(m, Material.LIGHT_GRAY_CONCRETE, 0.47f, 0.22f, 0.08f);
             }
             case JIMMY -> {
                 animal(m, Material.BROWN_WOOL, Material.BROWN_WOOL, 0.2f, 0.17f, 0.44f, 0.17f);
@@ -366,6 +380,102 @@ final class Companions implements Listener, TabExecutor {
                             new Matrix4f().translate(-0.05f, -0.14f, -0.05f).scale(0.1f, 0.28f, 0.1f), i / 3f, 1.1f, 0));
                 }
             }
+            case BEANIS -> {
+                box(m, Material.CYAN_CONCRETE, -0.17f, 0.05f, -0.3f, 0.34f, 0.12f, 0.6f);
+                box(m, Material.CYAN_CONCRETE, -0.16f, 0.16f, 0.1f, 0.32f, 0.05f, 0.19f);
+                box(m, Material.CYAN_CONCRETE, -0.16f, 0.16f, -0.29f, 0.32f, 0.05f, 0.12f);
+                box(m, Material.SMOOTH_SANDSTONE, -0.11f, 0.16f, -0.15f, 0.22f, 0.16f, 0.2f);
+                box(m, Material.SMOOTH_SANDSTONE, -0.075f, 0.3f, -0.12f, 0.15f, 0.07f, 0.14f);
+                box(m, Material.SMOOTH_SANDSTONE, -0.1f, 0.35f, -0.145f, 0.2f, 0.18f, 0.19f);
+                box(m, Material.BROWN_TERRACOTTA, -0.08f, 0.52f, -0.125f, 0.16f, 0.05f, 0.15f);
+                box(m, Material.BLACK_CONCRETE, -0.03f, 0.385f, 0.04f, 0.06f, 0.012f, 0.012f);
+                for (int side = -1; side <= 1; side += 2) {
+                    box(m, Material.BLACK_CONCRETE, side * 0.045f - 0.02f, 0.44f, 0.04f, 0.04f, 0.04f, 0.012f);
+                    box(m, Material.BLACK_CONCRETE, side * 0.04f - 0.012f, 0.373f, 0.04f, 0.024f, 0.014f, 0.012f);
+                    box(m, Material.SEA_LANTERN, side * 0.12f - 0.03f, 0.1f, 0.295f, 0.06f, 0.05f, 0.012f);
+                    for (int end = -1; end <= 1; end += 2) {
+                        box(m, Material.BLACK_CONCRETE, side * 0.175f - 0.02f, 0f, end * 0.19f - 0.055f, 0.04f, 0.11f, 0.11f);
+                    }
+                }
+            }
+            case MULLET -> {
+                box(m, Material.PURPLE_CONCRETE, -0.1f, 0.18f, -0.06f, 0.2f, 0.12f, 0.12f);
+                box(m, Material.CYAN_CONCRETE, -0.102f, 0.3f, -0.062f, 0.204f, 0.1f, 0.124f);
+                box(m, Material.WHITE_CONCRETE, -0.035f, 0.21f, 0.055f, 0.07f, 0.18f, 0.012f);
+                box(m, Material.GOLD_BLOCK, -0.025f, 0.33f, 0.064f, 0.05f, 0.014f, 0.01f);
+                box(m, Material.PINK_CONCRETE, -0.06f, 0.17f, 0.06f, 0.12f, 0.06f, 0.035f);
+                box(m, Material.WHITE_TERRACOTTA, -0.085f, 0.4f, -0.08f, 0.17f, 0.15f, 0.16f);
+                box(m, Material.BLACK_CONCRETE, -0.088f, 0.475f, 0.07f, 0.176f, 0.035f, 0.02f);
+                box(m, Material.BROWN_TERRACOTTA, -0.04f, 0.435f, 0.075f, 0.08f, 0.02f, 0.015f);
+                box(m, Material.PINK_CONCRETE, -0.092f, 0.52f, -0.088f, 0.184f, 0.035f, 0.176f);
+                box(m, Material.BROWN_WOOL, -0.1f, 0.55f, -0.1f, 0.2f, 0.07f, 0.19f);
+                box(m, Material.BROWN_WOOL, -0.1f, 0.34f, -0.13f, 0.2f, 0.22f, 0.06f);
+                for (int side = -1; side <= 1; side += 2) {
+                    box(m, Material.PURPLE_CONCRETE, side * 0.125f - 0.028f, 0.2f, -0.035f, 0.056f, 0.18f, 0.07f);
+                    box(m, Material.PINK_CONCRETE, side * 0.125f - 0.03f, 0.29f, -0.037f, 0.06f, 0.03f, 0.074f);
+                    leg(m, Material.PURPLE_CONCRETE, side * 0.05f, 0.18f, side < 0);
+                }
+            }
+            case GIGA -> {
+                box(m, Material.LAPIS_BLOCK, -0.07f, 0f, -0.07f, 0.14f, 0.22f, 0.14f);
+                box(m, Material.LAPIS_BLOCK, -0.13f, 0.2f, -0.12f, 0.26f, 0.28f, 0.24f);
+                box(m, Material.BLUE_CONCRETE, -0.15f, 0.47f, -0.14f, 0.3f, 0.1f, 0.28f);
+                box(m, Material.BLACK_WOOL, -0.1f, 0.18f, -0.09f, 0.2f, 0.07f, 0.215f);
+                box(m, Material.LIGHT_BLUE_CONCRETE, -0.055f, 0.245f, 0.115f, 0.11f, 0.035f, 0.015f);
+                box(m, Material.LAPIS_BLOCK, -0.02f, 0.3f, 0.115f, 0.04f, 0.08f, 0.03f);
+                for (int side = -1; side <= 1; side += 2) {
+                    box(m, Material.SMOOTH_QUARTZ, side * 0.065f - 0.032f, 0.365f, 0.115f, 0.064f, 0.032f, 0.012f);
+                    box(m, Material.BROWN_CONCRETE, side * 0.065f - 0.013f, 0.365f, 0.12f, 0.026f, 0.032f, 0.012f);
+                    box(m, Material.BLACK_WOOL, side * 0.065f - 0.036f, 0.415f, 0.117f, 0.072f, 0.016f, 0.012f);
+                    box(m, Material.LAPIS_BLOCK, side * 0.14f - 0.012f, 0.3f, -0.02f, 0.024f, 0.09f, 0.05f);
+                }
+            }
+            case HUSH -> {
+                box(m, Material.SCULK, -0.14f, 0.18f, -0.09f, 0.28f, 0.24f, 0.18f);
+                box(m, Material.WARPED_WART_BLOCK, -0.07f, 0.24f, 0.085f, 0.14f, 0.12f, 0.015f);
+                box(m, Material.SCULK, -0.12f, 0.42f, -0.08f, 0.24f, 0.17f, 0.17f);
+                for (int side = -1; side <= 1; side += 2) {
+                    box(m, Material.LIGHT_BLUE_WOOL, side * 0.17f - 0.05f, 0.5f, -0.02f, 0.1f, 0.13f, 0.02f);
+                    leg(m, Material.SCULK, side * 0.08f, 0.18f, side < 0);
+                }
+            }
+            case WEEPINGTON -> {
+                box(m, Material.WHITE_WOOL, -0.16f, 0.3f, -0.16f, 0.32f, 0.32f, 0.32f);
+                box(m, Material.BLACK_WOOL, -0.1f, 0.62f, -0.1f, 0.2f, 0.02f, 0.2f);
+                box(m, Material.RED_WOOL, -0.066f, 0.64f, -0.066f, 0.132f, 0.03f, 0.132f);
+                box(m, Material.BLACK_WOOL, -0.065f, 0.67f, -0.065f, 0.13f, 0.1f, 0.13f);
+                for (int i = 0; i < 4; i++) {
+                    m.add(new Part(Material.WHITE_WOOL, i % 2 == 0 ? Moves.LEG_A : Moves.LEG_B, new Matrix4f().translate(-0.025f, -0.17f, -0.025f).scale(0.05f, 0.18f, 0.05f),
+                            i < 2 ? -0.1f : 0.1f, 0.3f, i % 2 == 0 ? -0.1f : 0.1f));
+                }
+                box(m, Material.LIGHT_BLUE_WOOL, -0.095f, 0.37f, 0.157f, 0.03f, 0.08f, 0.01f);
+                box(m, Material.LIGHT_BLUE_WOOL, 0.065f, 0.37f, 0.157f, 0.03f, 0.08f, 0.01f);
+                face(m, 0.16f, 0.47f, 0.08f);
+            }
+            case CONDUCTOR -> {
+                box(m, Material.BLUE_CONCRETE, -0.1f, 0.18f, -0.06f, 0.2f, 0.22f, 0.12f);
+                box(m, Material.GOLD_BLOCK, -0.012f, 0.2f, 0.055f, 0.024f, 0.18f, 0.012f);
+                box(m, Material.BLACK_CONCRETE, -0.09f, 0.4f, -0.09f, 0.18f, 0.16f, 0.18f);
+                box(m, Material.BLUE_CONCRETE, -0.1f, 0.55f, -0.1f, 0.2f, 0.07f, 0.2f);
+                box(m, Material.GOLD_BLOCK, -0.02f, 0.56f, 0.095f, 0.04f, 0.04f, 0.012f);
+                for (int side = -1; side <= 1; side += 2) {
+                    box(m, Material.LIGHT_GRAY_CONCRETE, side * 0.045f - 0.02f, 0.46f, 0.085f, 0.04f, 0.04f, 0.012f);
+                    leg(m, Material.BLACK_CONCRETE, side * 0.05f, 0.18f, side < 0);
+                }
+            }
+            case CLANK -> {
+                box(m, Material.IRON_BLOCK, -0.16f, 0.2f, -0.1f, 0.32f, 0.22f, 0.2f);
+                box(m, Material.IRON_BLOCK, -0.08f, 0.42f, -0.06f, 0.16f, 0.17f, 0.16f);
+                box(m, Material.WHITE_TERRACOTTA, -0.02f, 0.44f, 0.1f, 0.04f, 0.07f, 0.03f);
+                face(m, 0.1f, 0.51f, 0.045f);
+                box(m, Material.GOLD_BLOCK, -0.015f, 0.3f, -0.18f, 0.03f, 0.03f, 0.09f);
+                box(m, Material.GOLD_BLOCK, -0.1f, 0.27f, -0.2f, 0.2f, 0.09f, 0.025f);
+                for (int side = -1; side <= 1; side += 2) {
+                    m.add(new Part(Material.IRON_BLOCK, side < 0 ? Moves.LEG_A : Moves.LEG_B, new Matrix4f().translate(-0.035f, -0.3f, -0.04f).scale(0.07f, 0.32f, 0.08f),
+                            side * 0.2f, 0.4f, 0));
+                    leg(m, Material.IRON_BLOCK, side * 0.08f, 0.2f, side > 0);
+                }
+            }
         }
         return m;
     }
@@ -391,6 +501,10 @@ final class Companions implements Listener, TabExecutor {
         }
         m.add(new Part(coat, Moves.TAIL, new Matrix4f().rotateX(0.7f).translate(-0.03f, -0.03f, -0.24f).scale(0.06f, 0.06f, 0.26f),
                 0, leg + h - 0.05f, -d / 2 + 0.02f));
+    }
+
+    private static void leg(List<Part> m, Material block, float x, float length, boolean first) {
+        m.add(new Part(block, first ? Moves.LEG_A : Moves.LEG_B, new Matrix4f().translate(-0.045f, -length, -0.045f).scale(0.09f, length + 0.02f, 0.09f), x, length, 0));
     }
 
     private static void face(List<Part> m, float z, float y, float out) {

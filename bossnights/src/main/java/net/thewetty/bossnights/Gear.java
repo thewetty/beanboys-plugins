@@ -48,6 +48,16 @@ final class Gear {
         return s;
     }
 
+    static void dressConductor(LivingEntity e) {
+        EntityEquipment q = e.getEquipment();
+        q.clear();
+        q.setChestplate(robe(Material.LEATHER_CHESTPLATE, Color.fromRGB(30, 50, 120)));
+        q.setLeggings(robe(Material.LEATHER_LEGGINGS, Color.fromRGB(25, 30, 60)));
+        q.setBoots(robe(Material.LEATHER_BOOTS, Color.fromRGB(20, 20, 20)));
+        q.setItemInMainHand(new ItemStack(Material.LANTERN));
+        noDrops(q);
+    }
+
     static void dressGuard(LivingEntity e) {
         EntityEquipment q = e.getEquipment();
         q.clear();
@@ -56,13 +66,14 @@ final class Gear {
         noDrops(q);
     }
 
-    static void dressAcolyte(LivingEntity e) {
+    static void dressAcolyte(LivingEntity e, Kind kind) {
+        Color robe = kind == Kind.MULLET ? Color.fromRGB(240, 60, 170) : kind == Kind.HOLLOW ? Color.fromRGB(110, 40, 160) : Color.fromRGB(120, 90, 50);
         EntityEquipment q = e.getEquipment();
         q.clear();
-        q.setHelmet(robe(Material.LEATHER_HELMET, Color.fromRGB(110, 40, 160)));
-        q.setChestplate(robe(Material.LEATHER_CHESTPLATE, Color.fromRGB(110, 40, 160)));
-        q.setLeggings(robe(Material.LEATHER_LEGGINGS, Color.fromRGB(70, 25, 105)));
-        q.setItemInMainHand(new ItemStack(Material.SOUL_LANTERN));
+        q.setHelmet(robe(Material.LEATHER_HELMET, robe));
+        q.setChestplate(robe(Material.LEATHER_CHESTPLATE, kind == Kind.MULLET ? Color.fromRGB(20, 170, 170) : robe));
+        q.setLeggings(robe(Material.LEATHER_LEGGINGS, kind == Kind.MULLET ? Color.fromRGB(110, 40, 190) : kind == Kind.HOLLOW ? Color.fromRGB(70, 25, 105) : Color.fromRGB(60, 50, 40)));
+        q.setItemInMainHand(new ItemStack(kind == Kind.MULLET ? Material.JUKEBOX : kind == Kind.HOLLOW ? Material.SOUL_LANTERN : Material.CHEST));
         noDrops(q);
     }
 

@@ -24,11 +24,14 @@ public final class BossNightsPlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         addNewSettings();
+        Kind.rename(getConfig());
         getServer().getPluginManager().registerEvents(new FightListener(this), this);
         getServer().getPluginManager().registerEvents(new Loot(), this);
         companions = new Companions(this);
         getServer().getPluginManager().registerEvents(companions, this);
         java.util.Objects.requireNonNull(getCommand("bosspet")).setExecutor(companions);
+        java.util.Objects.requireNonNull(getCommand("bosslore")).setExecutor(new Lore());
+        java.util.Objects.requireNonNull(getCommand("beanboy")).setExecutor(new CallBeanBoy(this));
         getServer().getScheduler().runTaskTimer(this, companions::tick, 1L, 1L);
         events = new BossEvents(this);
         getServer().getPluginManager().registerEvents(events, this);
@@ -121,6 +124,7 @@ public final class BossNightsPlugin extends JavaPlugin {
             }
             case "reload" -> {
                 reloadConfig();
+                Kind.rename(getConfig());
                 tell(sender, "BossNights reloaded. Changes apply to the next fight.");
             }
             default -> tell(sender, "Use /bossnight start <" + String.join("|", Kind.ids()) + ">, stop, status, event, schedule or reload. The arena goes where you stand.");
@@ -200,6 +204,14 @@ public final class BossNightsPlugin extends JavaPlugin {
         java.nio.file.Path file = getDataFolder().toPath().resolve("config.yml");
         try (java.io.InputStream in = getResource("config.yml")) {
             String mine = java.nio.file.Files.readString(file);
+            // Version 1.1.0 knew five bosses. If nobody changed that list, the new ones join it.
+            String five = "bosses: [shadow, jasper, jimmy, suckalot, hollow]";
+            if (mine.contains(five)) {
+                mine = mine.replace(five, "bosses: [" + String.join(", ", Kind.ids()) + "]");
+                java.nio.file.Files.writeString(file, mine);
+                reloadConfig();
+                getLogger().info("Added the new bosses to the schedule in config.yml.");
+            }
             if (in == null || java.util.regex.Pattern.compile("(?m)^schedule:").matcher(mine).find()) {
                 return;
             }

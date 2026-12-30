@@ -1,5 +1,5 @@
 name: BossNights
-version: 1.1.0
+version: 1.2.0
 main: net.thewetty.bossnights.BossNightsPlugin
 api-version: '26.3'
 description: Group boss fights that never damage the world
@@ -11,6 +11,14 @@ commands:
   bosspet:
     description: Choose the tiny boss that follows you
     usage: /bosspet [name|off]
+    permission: bossnights.companion
+  bosslore:
+    description: Rupert's notes on the bosses and how to beat them
+    usage: /bosslore [boss]
+    permission: bossnights.companion
+  beanboy:
+    description: Call The BeanBoy to help in a boss fight, for levels or beans
+    usage: /beanboy [levels|beans]
     permission: bossnights.companion
 permissions:
   bossnights.companion:

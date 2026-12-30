@@ -14,6 +14,8 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Cat;
+import org.bukkit.entity.Ghast;
+import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.Mob;
@@ -21,6 +23,7 @@ import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Sittable;
 import org.bukkit.entity.Slime;
 import org.bukkit.entity.Stray;
+import org.bukkit.entity.Warden;
 import org.bukkit.entity.WitherSkeleton;
 import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.ItemStack;
@@ -34,12 +37,20 @@ final class Bodies {
             case SHADOW -> Wolf.class;
             case JASPER, JIMMY -> Cat.class;
             case SUCKALOT -> MagmaCube.class;
-            case HOLLOW -> WitherSkeleton.class;
+            case HOLLOW, CONDUCTOR -> WitherSkeleton.class;
+            case BEANIS -> MagmaCube.class;
+            case HUSH -> Warden.class;
+            case WEEPINGTON -> Ghast.class;
+            case CLANK, MULLET, GIGA -> IronGolem.class;
         };
         Mob boss = at.getWorld().spawn(at, type, b -> {
             basics(b, name);
             b.addScoreboardTag("bossnights_boss");
             coat(b, kind, config);
+            if (kind == Kind.MULLET || kind == Kind.GIGA) {
+                // Only the blocks around it are seen.
+                b.setInvisible(true);
+            }
             set(b, Attribute.MAX_HEALTH, health);
             set(b, Attribute.KNOCKBACK_RESISTANCE, 1);
             set(b, Attribute.STEP_HEIGHT, 1.6);
@@ -51,6 +62,16 @@ final class Bodies {
                 Gear.dressKing(b);
             } else {
                 Bukkit.getMobGoals().removeAllGoals(b);
+                if (kind == Kind.HUSH || kind.flies()) {
+                    // Their own minds work without goals. This way he only does what the fight tells him.
+                    b.setAware(false);
+                }
+                if (kind.flies()) {
+                    b.setGravity(false);
+                }
+                if (kind == Kind.CONDUCTOR) {
+                    Gear.dressConductor(b);
+                }
             }
         });
         if (boss instanceof MagmaCube cube) {
@@ -80,10 +101,10 @@ final class Bodies {
                     .getRegistry(io.papermc.paper.registry.RegistryKey.WOLF_VARIANT).get(key);
             wolf.setVariant(coat == null ? Wolf.Variant.BLACK : coat);
         } else if (b instanceof Cat cat) {
-            // Grey with a white chest, and stripy.
-            cat.setCatType(kind == Kind.JASPER ? Cat.Type.JELLIE : Cat.Type.TABBY);
+            // Jasper is grey. His white chest and stripes are added in BossLook.
+            cat.setCatType(kind == Kind.JASPER ? Cat.Type.BRITISH_SHORTHAIR : Cat.Type.TABBY);
         }
-        if (kind != Kind.SUCKALOT) {
+        if (kind != Kind.SUCKALOT && kind != Kind.BEANIS) {
             set(b, Attribute.SCALE, kind.scale);
         }
     }
@@ -120,6 +141,24 @@ final class Bodies {
         });
     }
 
+    /** Something to hit: a ball or a fireball. It never takes damage. */
+    static Mob target(Location at, String name, boolean fire, int size) {
+        Class<? extends Mob> type = fire ? MagmaCube.class : Slime.class;
+        Mob mob = at.getWorld().spawn(at, type);
+        if (mob instanceof MagmaCube cube) {
+            cube.setSize(size);
+        } else if (mob instanceof Slime ball) {
+            ball.setSize(size);
+        }
+        basics(mob, Component.text(name, NamedTextColor.YELLOW));
+        mob.addScoreboardTag("bossnights_target");
+        mob.setCustomNameVisible(true);
+        mob.setAI(false);
+        mob.setGlowing(true);
+        mob.setMaximumNoDamageTicks(0);
+        return mob;
+    }
+
     /** The glowing things that hold up his shield. They stand still. */
     static Mob keeper(Kind kind, Location at) {
         World w = at.getWorld();
@@ -139,10 +178,29 @@ final class Bodies {
                 a.getEquipment().setItemInMainHand(new ItemStack(Material.COOKIE));
                 set(a, Attribute.SCALE, 2);
             });
-            case HOLLOW -> w.spawn(at, Stray.class, s -> {
-                Gear.dressAcolyte(s);
+            case HOLLOW, CONDUCTOR, MULLET -> w.spawn(at, Stray.class, s -> {
+                Gear.dressAcolyte(s, kind);
                 set(s, Attribute.SCALE, 1.2);
             });
+            case BEANIS -> {
+                MagmaCube bean = w.spawn(at, MagmaCube.class);
+                bean.setSize(3);
+                yield bean;
+            }
+            case GIGA -> w.spawn(at.clone().add(0, 0.8, 0), Allay.class, a -> {
+                a.getEquipment().setItemInMainHand(new ItemStack(Material.LAPIS_BLOCK));
+                set(a, Attribute.SCALE, 2.4);
+            });
+            case HUSH -> w.spawn(at.clone().add(0, 0.8, 0), Allay.class, a -> {
+                a.getEquipment().setItemInMainHand(new ItemStack(Material.ECHO_SHARD));
+                set(a, Attribute.SCALE, 2);
+            });
+            case WEEPINGTON -> {
+                Slime tear = w.spawn(at, Slime.class);
+                tear.setSize(3);
+                yield tear;
+            }
+            case CLANK -> w.spawn(at, IronGolem.class, g -> set(g, Attribute.SCALE, 0.6));
         };
         basics(mob, name);
         mob.addScoreboardTag("bossnights_keeper");

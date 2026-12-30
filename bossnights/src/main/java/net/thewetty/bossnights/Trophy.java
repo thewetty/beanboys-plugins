@@ -25,6 +25,13 @@ final class Trophy {
             case JIMMY -> "Jimmy's Treat Bag";
             case SUCKALOT -> "Golden Tennis Ball";
             case HOLLOW -> "Crown of the Hollow King";
+            case BEANIS -> "BEANIS BOI Mirror";
+            case MULLET -> "Hot Pink Fanny Pack";
+            case GIGA -> "Blue";
+            case HUSH -> "Expired Library Card";
+            case WEEPINGTON -> "Madame Weepington's Top Hat";
+            case CONDUCTOR -> "Stamped Midnight Ticket";
+            case CLANK -> "The Spare Key";
         };
     }
 
@@ -35,6 +42,13 @@ final class Trophy {
             case JIMMY -> "Smells of victory, and tuna.";
             case SUCKALOT -> "Rescued from Sir Suckalot. Shadow wants it back.";
             case HOLLOW -> "Heavier than it looks.";
+            case BEANIS -> "Off his windscreen. Objects in it are sadder than they appear.";
+            case MULLET -> "There is a smaller one inside.";
+            case GIGA -> "It is blue.";
+            case HUSH -> "Shhh.";
+            case WEEPINGTON -> "Still a bit damp.";
+            case CONDUCTOR -> "Valid for one journey. Nobody knows where.";
+            case CLANK -> "Never more than three turns.";
         };
     }
 
@@ -45,6 +59,13 @@ final class Trophy {
             case JIMMY -> Material.BUNDLE;
             case SUCKALOT -> Material.SLIME_BALL;
             case HOLLOW -> Material.GOLDEN_HELMET;
+            case BEANIS -> Material.SPYGLASS;
+            case MULLET -> Material.PINK_BUNDLE;
+            case GIGA -> Material.BLUE_DYE;
+            case HUSH -> Material.ECHO_SHARD;
+            case WEEPINGTON -> Material.LEATHER_HELMET;
+            case CONDUCTOR -> Material.PAPER;
+            case CLANK -> Material.TRIAL_KEY;
         });
         s.editMeta(m -> {
             m.displayName(plain(name(kind), NamedTextColor.GOLD).decorate(TextDecoration.BOLD));
@@ -60,7 +81,7 @@ final class Trophy {
             m.setEnchantmentGlintOverride(true);
             m.setMaxStackSize(1);
             if (m instanceof LeatherArmorMeta leather) {
-                leather.setColor(Color.WHITE);
+                leather.setColor(kind == Kind.WEEPINGTON ? Color.fromRGB(25, 25, 25) : Color.WHITE);
             }
             if (m instanceof ArmorMeta armour) {
                 armour.setUnbreakable(true);

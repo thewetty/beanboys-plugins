@@ -17,6 +17,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -85,7 +86,13 @@ final class FightListener implements Listener {
     /** No taming, leading, naming or feeding a boss. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onUse(PlayerInteractEntityEvent e) {
-        block(e.getRightClicked(), e);
+        BossFight fight = fightOf(e.getRightClicked());
+        if (fight != null) {
+            e.setCancelled(true);
+            if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND && fight.isBoss(e.getRightClicked()) && fight.isFighter(e.getPlayer())) {
+                fight.puzzle.pet(e.getPlayer());
+            }
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -119,6 +126,26 @@ final class FightListener implements Listener {
         }
     }
 
+    /** Swings meant for the boss also sweep whoever stands beside him. Pets, villagers and armour stands are left alone. */
+    private boolean bystander(Entity e) {
+        BossFight fight = plugin.fight();
+        return fight != null && !(e instanceof Player) && !fight.owns(e) && fight.inArena(e.getLocation());
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onSweep(EntityDamageByEntityEvent e) {
+        if (e.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK && bystander(e.getEntity())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onShove(EntityKnockbackEvent e) {
+        if (e.getCause() == EntityKnockbackEvent.Cause.SWEEP_ATTACK && bystander(e.getEntity())) {
+            e.setCancelled(true);
+        }
+    }
+
     // ---- hitting the boss ----------------------------------------------
 
     private static Player attacker(EntityDamageEvent e) {
@@ -141,7 +168,13 @@ final class FightListener implements Listener {
             e.setCancelled(true);
             return;
         }
+        if (fight.isTarget(e.getEntity())) {
+            e.setCancelled(true);
+            fight.puzzle.hit((org.bukkit.entity.Mob) e.getEntity(), p);
+            return;
+        }
         if (!fight.isBoss(e.getEntity())) {
+            fight.puzzle.hitHelper((org.bukkit.entity.Mob) e.getEntity(), p);
             return;
         }
         if (fight.shielded()) {
@@ -154,7 +187,16 @@ final class FightListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        double full = e.getFinalDamage();
+        double whole = e.getFinalDamage();
+        double share = fight.takes(p);
+        if (share < 1) {
+            p.playSound(e.getEntity().getLocation(), Sound.ITEM_SHIELD_BLOCK, SoundCategory.HOSTILE, 0.4f, 1.6f);
+        }
+        if (share <= 0) {
+            e.setCancelled(true);
+            return;
+        }
+        double full = whole * share;
         if (full > 0 && fight.finishes(fight.limitHit(full))) {
             e.setCancelled(true);
             fight.recordHit(p, fight.limitHit(full));
@@ -162,7 +204,7 @@ final class FightListener implements Listener {
             return;
         }
         if (full > 0) {
-            e.setDamage(e.getDamage() * fight.limitHit(full) / full);
+            e.setDamage(e.getDamage() * fight.limitHit(full) / whole);
         }
     }
 

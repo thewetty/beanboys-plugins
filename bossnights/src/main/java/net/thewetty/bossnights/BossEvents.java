@@ -119,7 +119,7 @@ final class BossEvents implements Listener {
     private Kind nextKind() {
         List<Kind> turns = config().getStringList("schedule.bosses").stream().map(Kind::of).filter(k -> k != null).toList();
         if (turns.isEmpty()) {
-            turns = List.of(Kind.values());
+            turns = Kind.bill();
         }
         int last = turns.indexOf(Kind.of(state.getString("last-boss", "")));
         return turns.get((last + 1) % turns.size());
