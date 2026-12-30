@@ -3,6 +3,7 @@
 #   bash addons-4.sh         installs what is missing and replaces older versions
 #   bash addons-4.sh without BeanMarket BeanMenu    the same, but leaves those plugins as they are
 #   bash addons-4.sh with Geyser    also updates Geyser, for newer Bedrock apps
+#   bash addons-4.sh undo Geyser    puts only the old Geyser back
 #   bash addons-4.sh undo    puts back exactly what was there before
 # Never deletes saved data: everything in the plugins' own folders stays, also after an undo.
 # Goes on only if nobody is online. Makes and checks a full backup before changing anything.
@@ -58,6 +59,15 @@ W=$(mktemp -d)
 if [ "$1" = undo ]; then
   S=; for d in ../BEFORE-ADDONS4-*/; do [ -f "$d/added" ] && [ ! -e "$d/undone" ] && S=$d; done  # the last one not undone yet
   [ -n "$S" ] || no "nothing to undo"
+  if [ "$2" = Geyser ]; then
+    OLDG=$(ls "$S" | grep -iE '^geyser.*\.jar$'); [ -n "$OLDG" ] && [ -f plugins/Geyser-Spigot.jar ] || no "Geyser was not updated last time"
+    cmp -s "$S/$OLDG" plugins/Geyser-Spigot.jar && no "the old Geyser is already back"
+    stop_server
+    R=../REMOVED-ADDONS4-$(date +%F_%H-%M-%S); mkdir "$R" && mv plugins/Geyser-Spigot.jar "$R/" && cp "$S/$OLDG" plugins/Geyser-Spigot.jar
+    start_server && echo "OLD GEYSER PUT BACK. The add-ons are still in." || echo "CHECK NEEDED: send a screenshot"
+    exit
+  fi
+  [ -z "$2" ] || no "'$2' can't be undone by itself"
   while read -r n; do [ -f "plugins/$n.jar" ] || no "$n is not in plugins/, so the undo does not fit"; done < "$S/added"
   stop_server
   R=../REMOVED-ADDONS4-$(date +%F_%H-%M-%S); mkdir "$R" || no "could not make a folder for the removed plugins"
@@ -91,10 +101,12 @@ while read -r n d h; do
   curl -fsSL -o "$W/$n.jar" "$U/$d/$n.jar" && echo "$h  $W/$n.jar" | sha256sum -c --quiet || no "$n did not download correctly"
   echo "$n" >> "$W/added"; jars "${n%-*}" >> "$W/old"
 done <<< "$WANT"
-if [ $GEYSER = yes ] && ! echo "$GEYSERSHA  plugins/Geyser-Spigot.jar" | sha256sum -c --status 2>/dev/null; then
-  [ -f plugins/Geyser-Spigot.jar ] || no "plugins/Geyser-Spigot.jar was not found"
-  curl -fsSL -o "$W/Geyser-Spigot.jar" "$GEYSERURL" && echo "$GEYSERSHA  $W/Geyser-Spigot.jar" | sha256sum -c --quiet || no "Geyser did not download correctly"
-  echo Geyser-Spigot >> "$W/added"; echo Geyser-Spigot.jar >> "$W/old"
+if [ $GEYSER = yes ]; then
+  G=$(ls plugins | grep -iE '^geyser.*\.jar$'); [ -n "$G" ] && [ "$(wc -l <<< "$G")" = 1 ] || no "expected one Geyser jar in plugins/, found: ${G:-none}"
+  if echo "$GEYSERSHA  plugins/$G" | sha256sum -c --status; then echo "  already there: Geyser 2.12.2"; else
+    curl -fsSL -o "$W/Geyser-Spigot.jar" "$GEYSERURL" && echo "$GEYSERSHA  $W/Geyser-Spigot.jar" | sha256sum -c --quiet || no "Geyser did not download correctly"
+    echo Geyser-Spigot >> "$W/added"; echo "$G" >> "$W/old"
+  fi
 fi
 [ -s "$W/added" ] || no "everything is already up to date"
 
