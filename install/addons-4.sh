@@ -5,12 +5,15 @@
 #   bash addons-4.sh with Geyser    also updates Geyser, for newer Bedrock apps
 #   bash addons-4.sh undo Geyser    puts only the old Geyser back
 #   bash addons-4.sh undo    puts back exactly what was there before
+# BeanBrew's private settings come from the command and are never in this file:
+#   BREW_NAME="..." BREW_UNTIL=2040-01-01 BREW_BLOCK="Name=uuid OtherName" bash addons-4.sh
+# Without them the cooler stays closed until an op types: brew block <player> <day>
 # Never deletes saved data: everything in the plugins' own folders stays, also after an undo.
 # Goes on only if nobody is online. Makes and checks a full backup before changing anything.
 # Prints ADD-ONS INSTALLED, or NOT INSTALLED with the reason.
 P=${PAPER_DIR:-/home/minecraft_server/minecraft/paper}
 JAVA_START=${JAVA_START:-"java -Xms6G -Xmx12G -jar paper.jar --nogui"}
-PIN=25dbe8c149effae0e1aafde62b5759b87288df36
+PIN=ed172b412d63aa8ac16cc725a9a45a49d6e67769
 U=${ADDONS_URL:-https://raw.githubusercontent.com/thewetty/beanboys-plugins/$PIN}
 # plugin-version, folder in the repository, SHA-256
 WANT="
@@ -21,6 +24,7 @@ ClanMap-1.0.0         clanmap/dist         ec8fcc6dc3dfcefd3d7ec700e4e3521708a20
 BedrockModels-1.1.0   bedrockmodels/dist   bd1ab3a34fe6ec89246661efbd7c4fe45107049d48684659a1bd08d561c7cdec
 BeanMenu-1.0.0        beanmenu/dist        951108b24dcefa1632f5c8090b4692ed521e435b4e03ed2b04d18333da8acd8c
 NewYearParty-1.0.0    newyearparty/dist    3a329b827773d4c162c3322d6bca779fe526881a8c0eaee094de1191a26c5ccc
+BeanBrew-1.0.0        beanbrew/dist        5f977fdec58169f036884958643d812b20dd1b2e147fa3c05f0ebe76e4ccdb8a
 "
 # the bank without the market, for "without BeanMarket"
 PLAINBANK="BeanBank-1.0.1        beanbank/dist        265bdd168a91081dcd06c84c5bd31e20753be3053b86fea5df74d44e8c0d1e00"
@@ -108,6 +112,23 @@ if [ $GEYSER = yes ]; then
     echo Geyser-Spigot >> "$W/added"; echo "$G" >> "$W/old"
   fi
 fi
+BREW=no
+if grep -q '^BeanBrew-' "$W/added"; then
+  BREW=yes
+  curl -fsSL -o "$W/brew.yml" "$U/beanbrew/src/main/resources/config.yml" && echo "bc5cd09109f61d23b6bc686b9e7b0908dfe48b7975142f0b1d8be3f370c12cc0  $W/brew.yml" | sha256sum -c --quiet || no "BeanBrew's settings did not download correctly"
+  [[ "${BREW_NAME:-ok}" =~ ^[A-Za-z0-9\ ]+$ ]] || no "BREW_NAME may only have letters, digits and spaces"
+  if [ -n "$BREW_BLOCK" ]; then
+    [[ "$BREW_UNTIL" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || no "BREW_UNTIL must look like 2040-01-01"
+    echo "blocked:" > "$W/blocked.yml"
+    for x in $BREW_BLOCK; do
+      [[ "$x" =~ ^[.A-Za-z0-9_]+(=[0-9a-f-]{36})?$ ]] || no "BREW_BLOCK has something that is not a player: $x"
+      m=${x%%=*}; id=; [ "$m" = "$x" ] || id=${x#*=}
+      # no id given: the server's own whitelist knows it
+      [ -n "$id" ] || id=$(tr -d ' \n\r\t' < whitelist.json | grep -oE '\{[^}]*\}' | grep -iF "\"name\":\"$m\"" | grep -oE '[0-9a-f-]{36}' | head -1)
+      echo "- {name: '$m',${id:+ uuid: $id,} until: '$BREW_UNTIL'}" >> "$W/blocked.yml"
+    done
+  fi
+fi
 [ -s "$W/added" ] || no "everything is already up to date"
 
 stop_server
@@ -125,6 +146,13 @@ S=../BEFORE-ADDONS4-$T
 mkdir "$S" && cp "$W/added" "$S/" || { start_server; no "could not make a folder for the old plugins"; }
 while read -r j; do mv "plugins/$j" "$S/"; done < "$W/old"
 while read -r n; do cp "$W/$n.jar" plugins/; done < "$W/added"
+if [ $BREW = yes ]; then
+  mkdir -p plugins/BeanBrew; F=plugins/BeanBrew/config.yml; [ -f $F ] || cp "$W/brew.yml" $F
+  sed -i "s#^  url: .*#  url: \"https://raw.githubusercontent.com/thewetty/beanboys-plugins/$PIN/beanbrew/dist/BeanBrew-pack.zip\"#; s#^  sha1: .*#  sha1: \"1354501f5b27f06bed77d50c054035e898b0ffae\"#" $F
+  [ -z "$BREW_NAME" ] || sed -i "s#^drink-name: .*#drink-name: \"$BREW_NAME\"#" $F
+  # a list that is already there was made by an op, so it stays
+  [ ! -f "$W/blocked.yml" ] || [ -f plugins/BeanBrew/blocked.yml ] || cp "$W/blocked.yml" plugins/BeanBrew/
+fi
 OK=yes
 start_server || OK=no
 for n in $(awk 'NF {print $1}' <<< "$WANT") $LIVE; do
@@ -133,6 +161,10 @@ done
 if jars BeanBank >/dev/null; then
 L=$(wc -l < logs/latest.log); tmux send-keys -t minecraft 'bank check' Enter; sleep 3
 if tail -n +"$((L+1))" logs/latest.log | grep -q 'Every balance matches'; then echo "  on: the bank, balances checked"; else echo "  MISSING: the bank did not answer"; OK=no; fi
+fi
+if [ $BREW = yes ]; then
+  V=$(grep -oE 'The cooler is open\. [0-9]+ on the block list|The cooler is CLOSED' logs/latest.log | tail -1); N=$(grep -c 'name:' "$W/blocked.yml" 2>/dev/null)
+  if [ -z "$BREW_BLOCK" ] || [ "$V" = "The cooler is open. $N on the block list" ]; then echo "  on: ${V:-BeanBrew}"; else echo "  MISSING: the cooler's block list (${V:-no answer})"; OK=no; fi
 fi
 for i in $(seq 30); do grep -q 'Geyser-Spigot\] Done (' logs/latest.log && break; sleep 1; done
 V=$(grep -o 'Loading Geyser version [^ ]*' logs/latest.log | tail -1 | cut -d' ' -f4)
