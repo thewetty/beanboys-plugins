@@ -14,8 +14,9 @@ running() { pgrep -x java >/dev/null; }
 
 stop_server() {
   running || return 0
-  L=$(wc -l < logs/latest.log)
+  L=$(wc -l < logs/latest.log); N=$(stat -c %i logs/latest.log)
   tmux send-keys -t minecraft 'list' Enter; sleep 3
+  { [ "$(stat -c %i logs/latest.log)" != "$N" ] || [ "$(wc -l < logs/latest.log)" -lt "$L" ]; } && L=0  # the log starts afresh at midnight UTC
   tail -n +"$((L+1))" logs/latest.log | grep 'There are .* players online' | tail -1 | grep -q 'There are 0 of' || no "someone is online, or the server did not answer"
   echo "Nobody is online. Stopping Minecraft..."
   tmux send-keys -t minecraft 'stop' Enter
