@@ -7,6 +7,7 @@
 # Prints ADD-ONS INSTALLED, or NOT INSTALLED with the reason.
 P=${PAPER_DIR:-/home/minecraft_server/minecraft/paper}
 JAVA_START=${JAVA_START:-"java -Xms6G -Xmx12G -jar paper.jar --nogui"}
+[ "$1" = undo ] || { echo "NOT INSTALLED: this version is withdrawn, use addons-4.sh"; exit 1; }
 PIN=6bd71359a735e2af1948406203c038d30e46a45e
 NEW="BossNights-1.0.1 BeanBank-1.0.0 CommunityQuests-1.1.0"
 OLD=CommunityQuests-1.0.0
