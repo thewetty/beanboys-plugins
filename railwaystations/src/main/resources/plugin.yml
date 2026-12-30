@@ -1,0 +1,15 @@
+name: RailwayStations
+version: 1.0.0
+main: net.thewetty.railwaystations.RailwayStationsPlugin
+api-version: '26.3'
+description: Shows the station name on screen when your minecart pulls in
+softdepend: [DayCounter]
+commands:
+  station:
+    description: List the railway stations, or manage them
+    usage: /station
+    aliases: [stations]
+permissions:
+  railwaystations.admin:
+    description: Add, change and remove stations
+    default: op

@@ -1,0 +1,13 @@
+name: TrophyHall
+version: 1.0.0
+main: net.thewetty.trophyhall.TrophyHallPlugin
+api-version: '26.3'
+description: Statues of the record holders that update themselves
+commands:
+  trophies:
+    description: See who holds each trophy
+    usage: /trophies
+permissions:
+  trophyhall.admin:
+    description: Place and remove trophies and reload the config
+    default: op

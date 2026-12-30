@@ -1,0 +1,21 @@
+# After editing, type "station reload" in the console. No restart needed.
+# The stations themselves are in stations.yml. Manage those with /station.
+
+# How close a minecart must be before the name pops up, in blocks.
+# A minecart covers about 8 blocks a second. One station can have its own: /station radius 30 Name
+radius: 20
+
+# How far above or below the station still counts, so tracks on another level stay quiet.
+height: 8
+
+# The popup. 20 ticks = 1 second.
+popup:
+  subtitle: "Now arriving"
+  fade-in-ticks: 8
+  stay-ticks: 50
+  fade-out-ticks: 20
+
+# The two-note chime. Volume 0 turns it off.
+sound:
+  key: minecraft:block.note_block.bell
+  volume: 0.6

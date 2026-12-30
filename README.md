@@ -1,4 +1,14 @@
-# DragonWings
+# Beanboys Plugins
+
+Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one works on its own.
+
+- [DragonWings](#dragonwings): cosmetics worn on the back (this folder)
+- [DayCounter](daycounter/): new day popup and corner day counter
+- [RailwayStations](railwaystations/): station names that pop up when a minecart pulls in
+- [TrophyHall](trophyhall/): statues of the record holders
+- [CommunityQuests](communityquests/): a weekly goal for the whole server
+
+## DragonWings
 
 A small Paper 26.3 plugin that shows cosmetics on the players named in its config. Nobody can equip them in game, they don't use the chest slot and they don't give flight.
 
@@ -15,5 +25,3 @@ Files:
 Put the player names, the pack's download URL and its SHA-1 in `plugins/DragonWings/config.yml`.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
-
-Also here: [DayCounter](daycounter/), a new day popup and corner day counter.

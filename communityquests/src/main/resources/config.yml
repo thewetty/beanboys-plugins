@@ -1,0 +1,95 @@
+# CommunityQuests: one goal a week that everyone works on together.
+# After editing, type "quest reload" in the console. No restart needed.
+
+# A new quest starts on this day, at midnight in this time zone.
+week-starts: MONDAY
+time-zone: America/New_York
+
+# Players who were away have this many days to join and still get a finished quest's reward.
+reward-days: 28
+
+# Volume of the celebration, from 0 (silent) to 1.
+sound-volume: 0.7
+
+# Quests run in this order, then start again from the top.
+#
+# type:    MINE    break blocks (blocks that players placed during the quest do not count)
+#          HARVEST break fully grown crops
+#          KILL    defeat mobs, by name, or MONSTERS for anything hostile
+#          FISH    catch with a fishing rod
+#          BREED   breed animals
+#          TRADE   trade with villagers
+# targets: block, item or mob names. Leave out to count everything of that type.
+# exclude: names that never count.
+# reward:  given to every player. Items are written as in the /give command, then the amount.
+quests:
+  deepslate:
+    title: Into the Deep
+    goal: Mine {amount} deepslate
+    type: MINE
+    targets: [DEEPSLATE]
+    amount: 10000
+    reward:
+      levels: 10
+      items: ["diamond 16"]
+  harvest:
+    title: Harvest Festival
+    goal: Harvest {amount} fully grown crops
+    type: HARVEST
+    targets: [WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART]
+    amount: 5000
+    reward:
+      levels: 10
+      items: ["golden_carrot 64", "enchanted_golden_apple 1"]
+  monsters:
+    title: Monster Hunt
+    goal: Defeat {amount} hostile mobs
+    type: KILL
+    targets: [MONSTERS]
+    exclude: [ENDERMAN]
+    amount: 1500
+    reward:
+      levels: 15
+      items: ["totem_of_undying 1", "golden_apple 8"]
+  fishing:
+    title: Gone Fishing
+    goal: Catch {amount} things with a fishing rod
+    type: FISH
+    amount: 400
+    reward:
+      levels: 10
+      items: ["heart_of_the_sea 1", "nautilus_shell 8"]
+  lumber:
+    title: Lumberjack Week
+    goal: Chop {amount} logs
+    type: MINE
+    targets: [OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, CRIMSON_STEM, WARPED_STEM]
+    amount: 5000
+    reward:
+      levels: 10
+      items: ["shulker_shell 4"]
+  ranch:
+    title: Baby Boom
+    goal: Breed {amount} animals
+    type: BREED
+    amount: 400
+    reward:
+      levels: 10
+      items: ["name_tag 3", "golden_apple 8"]
+  quartz:
+    title: Nether Rush
+    goal: Mine {amount} Nether quartz ore
+    type: MINE
+    targets: [NETHER_QUARTZ_ORE]
+    amount: 2000
+    reward:
+      levels: 15
+      items: ["netherite_ingot 1"]
+  trading:
+    title: Market Week
+    goal: Make {amount} villager trades
+    type: TRADE
+    amount: 1000
+    reward:
+      levels: 10
+      items: ["emerald_block 16"]
