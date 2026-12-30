@@ -7,6 +7,7 @@ Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one work
 - [RailwayStations](railwaystations/): station names that pop up when a minecart pulls in
 - [TrophyHall](trophyhall/): statues of the record holders
 - [CommunityQuests](communityquests/): a weekly goal for the whole server
+- [BossNights](bossnights/): group boss fights that never damage the world
 
 ## DragonWings
 

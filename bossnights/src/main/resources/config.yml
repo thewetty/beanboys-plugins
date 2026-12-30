@@ -1,0 +1,50 @@
+# After editing, type "bossnight reload" in the console. No restart needed.
+# Changes apply to the next fight.
+
+# Shadow's coat: pale, black, ashen, chestnut, rusty, snowy, spotted, striped or woods.
+shadow-coat: ashen
+
+# Seconds between /bossnight start and the boss rising, so everyone can gather.
+countdown-seconds: 30
+
+# How far the arena reaches from the middle, in blocks. Players inside are in the fight.
+arena-radius: 32
+
+# The fight ends by itself after this long, or when nobody has been inside for a while.
+time-limit-minutes: 20
+empty-seconds: 45
+
+# Health grows with the number of players inside when the boss rises.
+health:
+  base: 300
+  per-player: 200
+
+# Damage in health points: 2 = one heart.
+# "melee" is reduced by armour. The special attacks always hit for exactly this much, whatever armour is worn.
+damage:
+  melee: 11
+  slam: 5
+  orb: 4
+  shadow-step: 7
+  soul-rain: 5
+  zoomies: 6
+  gas: 2
+  decoy: 3
+  suction: 5
+  laser: 4
+
+# Players who die in the arena during the fight, or within 30 seconds after it, keep their items and levels.
+keep-items-on-death: true
+
+# Players inside see a dusk sky. World time does not change.
+dusk-sky: true
+
+# Each fighter gets a trophy and this much experience.
+reward:
+  experience: 500
+  # Also a book one enchantment level above the normal limit, and two extra strong potions.
+  special-loot: true
+
+# Everyone who helps beat a boss wins a tiny version of him that follows them around (/bosspet).
+# false hides them all. Nobody loses the ones they won.
+companions: true

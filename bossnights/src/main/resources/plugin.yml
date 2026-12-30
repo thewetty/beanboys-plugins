@@ -1,0 +1,21 @@
+name: BossNights
+version: 1.0.0
+main: net.thewetty.bossnights.BossNightsPlugin
+api-version: '26.3'
+description: Group boss fights that never damage the world
+commands:
+  bossnight:
+    description: Start or stop a boss night
+    usage: /bossnight <start|stop|status|reload> [boss]
+    permission: bossnights.admin
+  bosspet:
+    description: Choose the tiny boss that follows you
+    usage: /bosspet [name|off]
+    permission: bossnights.companion
+permissions:
+  bossnights.companion:
+    description: Bring out companions won from bosses
+    default: true
+  bossnights.admin:
+    description: Start and stop boss nights
+    default: op
