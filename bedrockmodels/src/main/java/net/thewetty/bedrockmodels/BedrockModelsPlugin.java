@@ -44,7 +44,6 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
     private static final NamespacedKey DAY_HIDDEN = new NamespacedKey("daycounter", "hidden");
     /** The models that can be any block or item. */
     static final Set<String> ANY = Set.of("block", "glass", "item");
-    private static final Set<String> NOT_WORN = Set.of("suckalot", "hollow_king", "pedestal", "block", "glass", "item");
 
     /** A display with no model of its own, shown as the one block or item it is. */
     private static final class Piece {
@@ -61,11 +60,14 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
     private static final class Follower {
         final Entity source;
         final String model;
+        /** Everything it is made of, for the ones that move. */
+        final List<BlockDisplay> parts;
         Stand stand;
 
-        Follower(Entity source, String model) {
+        Follower(Entity source, String model, List<BlockDisplay> parts) {
             this.source = source;
             this.model = model;
+            this.parts = parts;
         }
     }
 
@@ -89,6 +91,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
     }
 
     private GeyserLink geyser;
+    private Looks looks;
     private List<String> models = List.of();
     private final List<Entity> fresh = new ArrayList<>();
     private final List<Follower> followers = new ArrayList<>();
@@ -104,11 +107,6 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
     private List<UUID> viewerIds = List.of();
     private int tick;
 
-    static boolean isWorn(String model) {
-        return !NOT_WORN.contains(model) && !model.startsWith("shield_") && !model.startsWith("mini_")
-                && !model.startsWith("badge_") && !model.startsWith("thrown_");
-    }
-
     @Override
     public void onEnable() {
         saveDefaultConfig();
@@ -117,7 +115,10 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
             try (InputStream list = getResource("pictures.txt")) {
                 new String(list.readAllBytes(), StandardCharsets.UTF_8).lines().map(l -> l.split(" ")).forEach(l -> pictures.put(l[0] + " " + l[1], Integer.parseInt(l[2])));
             }
-            geyser = new GeyserLink(this, models);
+            try (InputStream list = getResource("looks.txt")) {
+                looks = new Looks(new String(list.readAllBytes(), StandardCharsets.UTF_8).lines().toList());
+            }
+            geyser = new GeyserLink(this, models, looks);
             geyser.register();
         } catch (IOException | LinkageError | RuntimeException ex) {
             getLogger().log(Level.SEVERE, "This version of Geyser can't show custom models. Turning off; nothing else is affected.", ex);
@@ -192,7 +193,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
             return;
         }
         for (Follower f : followers) {
-            f.stand = follow(f.stand, f.model, f.source.getLocation());
+            f.stand = follow(f.stand, f.model, f.source.getLocation(), null, looks.pose(f.model, f.parts));
         }
         bosses.forEach(this::follow);
         pieces.values().forEach(this::follow);
@@ -232,18 +233,17 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         return all;
     }
 
-    private Stand follow(Stand s, String model, Location at) {
-        return follow(s, model, at, null);
-    }
-
-    private Stand follow(Stand s, String model, Location at, Part part) {
-        if (s != null && !s.usable()) {
+    private Stand follow(Stand s, String model, Location at, Part part, float[] bend) {
+        if (s != null && (!s.usable() || !s.model.equals(model))) {
             s = drop(s);
         }
         if (s == null) {
-            return new Stand(this, geyser, model, at, null, viewers, part);
+            return new Stand(this, geyser, model, at, null, viewers, part, bend);
         }
         s.moveTo(at, viewerIds);
+        if (bend != null) {
+            geyser.bend(s.id(), bend, viewerIds);
+        }
         return s;
     }
 
@@ -261,7 +261,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         }
         if (parts.size() != b.parts) {
             b.parts = parts.size();
-            b.model = Finder.bossBody(b.entity, parts);
+            b.model = looks.find("boss", parts);
             parts.forEach(p -> {
                 if (b.model == null) {
                     piece(p);
@@ -274,9 +274,9 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         if (!parts.isEmpty()) {
             at.setYaw(parts.getFirst().getYaw());
         }
-        b.body = b.model != null ? follow(b.body, b.model, at) : drop(b.body);
-        String around = shield == null ? null : Finder.shield(shield);
-        b.shield = around != null ? follow(b.shield, around, at) : drop(b.shield);
+        b.body = b.model != null ? follow(b.body, b.model, at, null, looks.pose(b.model, parts)) : drop(b.body);
+        String around = shield == null ? null : looks.shield(shield);
+        b.shield = around != null ? follow(b.shield, around, at, null, null) : drop(b.shield);
         if (shield != null) {
             if (around == null) {
                 piece(shield);
@@ -313,7 +313,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         if (part.face()) {
             at.setYaw(0);
         }
-        p.stand = follow(p.stand, p.model, at, part);
+        p.stand = follow(p.stand, p.model, at, part, null);
         geyser.part(p.stand.id(), part, viewerIds);
     }
 
@@ -349,8 +349,8 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
                 if (getConfig().getBoolean("bosses", true) && bosses.stream().noneMatch(b -> b.entity.equals(e))) {
                     bosses.add(new Boss(e));
                 }
-            } else if (e instanceof BlockDisplay d && tags.contains(Finder.COMPANION)) {
-                // The parts of one companion appear together, in one place.
+            } else if (e instanceof BlockDisplay d && (tags.contains(Finder.COMPANION) || tags.contains(Finder.HELPER))) {
+                // The parts of one companion or helper appear together, in one place.
                 if (!group.isEmpty() && !d.getLocation().equals(group.getFirst().getLocation())) {
                     companion(group);
                     group.clear();
@@ -368,7 +368,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
                         piece(d);
                     }
                 } else if (getConfig().getBoolean(model.startsWith("thrown_") ? "bosses" : "trophies", true)) {
-                    track(d, model);
+                    track(d, model, List.of());
                 }
             }
         }
@@ -378,18 +378,18 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
 
     private void companion(List<BlockDisplay> parts) {
         if (!parts.isEmpty() && getConfig().getBoolean("bosses", true)) {
-            String model = Finder.companion(parts);
+            String model = looks.find(parts.getFirst().getScoreboardTags().contains(Finder.HELPER) ? "helper" : "mini", parts);
             if (model != null && models.contains(model)) {
-                track(parts.getFirst(), model);
+                track(parts.getFirst(), model, List.copyOf(parts));
             } else {
                 parts.forEach(this::piece);
             }
         }
     }
 
-    private void track(Entity source, String model) {
+    private void track(Entity source, String model, List<BlockDisplay> parts) {
         if (has(model) && followers.stream().noneMatch(f -> f.source.equals(source))) {
-            followers.add(new Follower(source, model));
+            followers.add(new Follower(source, model, parts));
         }
     }
 
@@ -430,7 +430,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
             if (has(model)) {
                 Location at = p.getLocation();
                 at.setYaw(display.getYaw());
-                w.stand = new Stand(this, geyser, model, at, p, viewers, null);
+                w.stand = new Stand(this, geyser, model, at, p, viewers, null, null);
             }
         }
         if (w.stand != null) {
@@ -540,7 +540,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
             int across = names.size() == 1 ? 0 : i % 7 - 3;
             Location at = base.clone().add(ahead.clone().multiply(5 + i / 7 * 9)).add(right.clone().multiply(across * 8));
             at.setYaw(Location.normalizeYaw(base.getYaw() + 180));
-            samples.add(new Stand(this, geyser, it.next(), at, null, viewers, null));
+            samples.add(new Stand(this, geyser, it.next(), at, null, viewers, null, null));
         }
     }
 

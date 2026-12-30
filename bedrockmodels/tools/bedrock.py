@@ -51,6 +51,8 @@ SIDES = ("north", "south", "east", "west", "up", "down")
 def matrix_cube(m, uv):
     """The unit block 0..1 after matrix m (in blocks), all six sides drawn with the same texture square."""
     a = m[:3, :3]; s = np.linalg.norm(a, axis=0); r = a / s; t = m[:3, 3]
+    if not np.allclose(r.T @ r, np.eye(3), atol=1e-4):   # slanted, which Bedrock can't do: the nearest straight box
+        u, _, v = np.linalg.svd(r); r = u @ v; t = t + a @ np.full(3, .5) - r @ (s / 2)
     if np.allclose(np.abs(r).max(axis=0), 1, atol=1e-6):
         far = m[:3, :3] @ np.ones(3) + t
         lo, hi = np.minimum(t, far) * 16, np.maximum(t, far) * 16

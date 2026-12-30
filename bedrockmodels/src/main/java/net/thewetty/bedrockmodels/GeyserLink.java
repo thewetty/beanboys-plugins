@@ -49,6 +49,10 @@ final class GeyserLink {
 
     private final JavaPlugin plugin;
     private final List<String> models;
+    private final Looks looks;
+    /** The numbers that move the limbs of a boss, in the order of looks.txt. */
+    private Map<String, List<GeyserFloatEntityProperty>> limbs = Map.of();
+    private final Map<UUID, float[]> bent = new ConcurrentHashMap<>();
     private final Map<String, CustomEntityDefinition> definitions = new HashMap<>();
     /** Which model stands in for which of our entities. */
     private final Map<UUID, String> stands = new ConcurrentHashMap<>();
@@ -67,7 +71,8 @@ final class GeyserLink {
     private record Properties(GeyserBooleanEntityProperty moving, GeyserBooleanEntityProperty sneak,
             GeyserBooleanEntityProperty swim, GeyserFloatEntityProperty lie) {}
 
-    GeyserLink(JavaPlugin plugin, List<String> models) {
+    GeyserLink(JavaPlugin plugin, List<String> models, Looks looks) {
+        this.looks = looks;
         this.plugin = plugin;
         this.models = models;
     }
@@ -100,7 +105,7 @@ final class GeyserLink {
     private void defineProperties(GeyserDefineEntityPropertiesEvent e) {
         Map<String, Properties> made = new HashMap<>();
         for (String model : models) {
-            if (!BedrockModelsPlugin.isWorn(model)) {
+            if (!looks.worn(model)) {
                 continue;
             }
             Identifier id = Identifier.of(NAMESPACE, model);
@@ -125,6 +130,17 @@ final class GeyserLink {
             any.put(model, new Numbers(picture, glow, face, List.copyOf(place)));
         }
         numbers = Map.copyOf(any);
+        Map<String, List<GeyserFloatEntityProperty>> moving = new HashMap<>();
+        looks.numbers().forEach((model, kinds) -> {
+            List<GeyserFloatEntityProperty> list = new java.util.ArrayList<>();
+            for (int i = 0; i < kinds.length(); i++) {
+                boolean turn = "abc".indexOf(kinds.charAt(i)) >= 0;
+                boolean size = "sf".indexOf(kinds.charAt(i)) >= 0;
+                list.add(e.registerFloatProperty(Identifier.of(NAMESPACE, model), Identifier.of(NAMESPACE, "n" + i), turn ? -180f : -Part.FAR, turn ? 180f : Part.FAR, size ? 1f : 0f));
+            }
+            moving.put(model, List.copyOf(list));
+        });
+        limbs = Map.copyOf(moving);
     }
 
     private void definePack(GeyserDefineResourcePacksEvent e) {
@@ -148,7 +164,7 @@ final class GeyserLink {
         e.definition(definitions.get(model));
         Pose pose = poses.getOrDefault(e.uuid(), Pose.STILL);
         e.preSpawnConsumer(entity -> {
-            if (BedrockModelsPlugin.isWorn(model)) {
+            if (looks.worn(model)) {
                 // Sit at the wearer's feet whatever their pose. The model itself bends with them.
                 entity.override(GeyserEntityDataTypes.SEAT_OFFSET, Vector3f.from(0f, -1.62f, 0f));
                 entity.updatePropertiesBatched(u -> write(u, model, pose), true);
@@ -156,6 +172,10 @@ final class GeyserLink {
             Part part = parts.get(e.uuid());
             if (part != null) {
                 entity.updatePropertiesBatched(u -> write(u, part), true);
+            }
+            float[] bend = bent.get(e.uuid());
+            if (bend != null) {
+                entity.updatePropertiesBatched(u -> write(u, model, bend), true);
             }
             attempt(() -> Inside.prepare(entity, yaws.get(e.uuid())));
         });
@@ -180,6 +200,13 @@ final class GeyserLink {
         }
     }
 
+    private void write(BatchPropertyUpdater u, String model, float[] bend) {
+        List<GeyserFloatEntityProperty> list = limbs.get(model);
+        for (int i = 0; i < bend.length; i++) {
+            u.update(list.get(i), bend[i]);
+        }
+    }
+
     // ---- called from the server thread --------------------------------------
 
     static boolean isBedrock(UUID player) {
@@ -196,6 +223,7 @@ final class GeyserLink {
         poses.remove(stand);
         yaws.remove(stand);
         parts.remove(stand);
+        bent.remove(stand);
     }
 
     void pose(UUID stand, Pose pose, Iterable<UUID> viewers) {
@@ -212,15 +240,26 @@ final class GeyserLink {
         }
     }
 
+    void bend(UUID stand, float[] numbers, Iterable<UUID> viewers) {
+        if (!java.util.Arrays.equals(numbers, bent.put(stand, numbers))) {
+            String model = stands.get(stand);
+            each(stand, viewers, entity -> entity.updatePropertiesBatched(u -> write(u, model, numbers), true));
+        }
+    }
+
     void repeat(UUID stand, float yaw, boolean worn, Iterable<UUID> viewers) {
         String model = stands.get(stand);
         Part part = parts.get(stand);
         Pose pose = poses.get(stand);
+        float[] bend = bent.get(stand);
         each(stand, viewers, entity -> {
             if (part != null) {
                 entity.updatePropertiesBatched(u -> write(u, part), true);
             } else if (pose != null) {
                 entity.updatePropertiesBatched(u -> write(u, model, pose), true);
+            }
+            if (bend != null) {
+                entity.updatePropertiesBatched(u -> write(u, model, bend), true);
             }
             Inside.turn(entity, yaw, true);
         });

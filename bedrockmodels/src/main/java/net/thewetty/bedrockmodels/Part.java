@@ -61,11 +61,11 @@ record Part(String model, int picture, boolean glow, boolean face, float x, floa
     }
 
     /** Rounded, so tiny changes nobody can see are not sent. */
-    private static float near(float v) {
+    static float near(float v) {
         return Float.isFinite(v) ? Math.clamp(Math.round(v * 1000) / 1000f, -FAR, FAR) : 0;
     }
 
-    private static float turn(float radians) {
+    static float turn(float radians) {
         return Float.isFinite(radians) ? Math.clamp(Math.round(Math.toDegrees(radians) * 10) / 10f, -180f, 180f) : 0;
     }
 

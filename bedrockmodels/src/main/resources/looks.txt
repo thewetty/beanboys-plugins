@@ -1,0 +1,58 @@
+boss beanis birch_planks=17,black_concrete=26,brown_terracotta=5,cyan_concrete=5,light_blue_concrete=1,light_gray_concrete=13,redstone_block=2,sea_lantern=2,smooth_quartz=2,smooth_sandstone=30,white_terracotta=1
+boss jasper gray_wool=4,white_wool=1
+boss jasper_loaf black_concrete=2,gray_concrete=12,light_gray_concrete=31,pink_terracotta=3,white_wool=2
+boss weepington black_wool=2,red_wool=1
+boss conductor black_concrete=1,blue_concrete=2,gold_block=1
+boss suckalot black_concrete=4,gray_concrete=2,light_gray_concrete=4,redstone_block=3,shroomlight=2,white_wool=2
+boss hollow_king amethyst_block=6,crying_obsidian=3,gold_block=8
+boss mullet black_concrete=12,blue_concrete=2,brown_terracotta=1,brown_wool=13,cyan_concrete=9,gold_block=3,gray_concrete=1,light_blue_concrete=2,light_gray_concrete=4,lime_concrete=2,magenta_concrete=1,pink_concrete=8,purple_concrete=8,terracotta=1,white_concrete=3,white_terracotta=7,yellow_concrete=2
+seat mullet 4.86
+limb mullet ALL - 0 yb 0,0,0,0.78125,0,0,0,0,0.8333333,0,0,0,0,1.315789,0,0.5,-1.291667,0.5,1
+limb mullet HEAD ALL 47 a 0,3.3,0,0.862069,0,0,0,0,0.6666667,0,0,0,0,2.5,0,0.5,-2.1,1.95,1
+limb mullet LEFT ALL 54 abc 0.64,3.15,0,2.272727,0,0,0,0,2,0,0,0,0,2.272727,0,-1.454545,-4.6,0.5,1
+limb mullet RIGHT ALL 57 abc -0.64,3.15,0,2.173913,0,0,0,0,3.571429,0,0,0,0,2.173913,0,2.369565,-10.53571,0.5,1
+limb mullet LEG_A ALL 71 as -0.32,1.7,0,1.785714,0,0,0,0,0.625,0,0,0,0,1.666667,0,1.071429,-0.0625,0.5,1
+limb mullet LEG_B ALL 75 as 0.32,1.7,0,1.785714,0,0,0,0,0.625,0,0,0,0,1.666667,0,-0.07142857,-0.0625,0.5,1
+boss giga black_concrete=5,black_wool=8,blue_concrete=5,brown_concrete=2,lapis_block=10,light_blue_concrete=2,smooth_quartz=3
+seat giga 6.21
+limb giga ALL - 0 - 0,0,0,0.3846154,0,0,0,0,2.222222,0,0,0,0,0.4545455,0,0.5,0,0.5,1
+limb giga NECK - 2 abcs 0,0.35,0,0.4112724,0,0.4109448,0,0,0.9615385,0,0,-0.4109448,0,0.4112724,0,0.5000004,-0.3365385,0.5,1
+limb giga HEAD NECK 3 ya 0,0.35,0,0.5882353,0,0,0,0,2,0,0,0,0,0.5405405,0,0.5,-0.7,0.2702703,1
+helper beanboy black_concrete=5,black_terracotta=12,diamond_block=3,oak_planks=1,red_concrete=1,red_terracotta=27,smooth_quartz=2,terracotta=1
+seat beanboy 0
+limb beanboy BODY - 0 yf 0,0,0,2.164502,0,0,0,0,4.081633,0,0,0,0,1.25,0,0.5,-2.530612,0.4242287,1
+limb beanboy PICKAXE BODY 47 a -0.54,1.72,0,3.571429,0,0,0,0,3.846154,0,0,0,0,3.571429,0,2.714286,-4.846154,-1,1
+limb beanboy THUMB BODY 44 c 0.54,1.72,0,3.125,0,0,0,0,3.571429,0,0,0,0,3.846154,0,-2.5625,-6.714286,0.4615385,1
+limb beanboy LEG_A BODY 31 a -0.25,0.68,0,7.142857,0,0,0,0,1.428571,0,0,0,0,7.142857,0,2.285714,-0.02857143,0.5,1
+limb beanboy LEG_B BODY 37 a 0.25,0.68,0,7.142857,0,0,0,0,1.428571,0,0,0,0,7.142857,0,-1.285714,-0.02857143,0.5,1
+shield shield_beanis 6.46 7
+shield shield_clank 5.6 5.7375
+shield shield_conductor 5.6 5.1
+shield shield_giga 5.78 7.7625
+shield shield_hollow 4.4 7.8
+shield shield_hush 5.6 5.8
+shield shield_jasper 6.46 5.6875
+shield shield_jimmy 5.6 4.375
+shield shield_mullet 5.6 6.25
+shield shield_shadow 5.6 5.3125
+shield shield_suckalot 8.16 2.6
+shield shield_weepington 8.5 6.25
+mini mini_jasper black_concrete=2,gray_concrete=6,light_gray_concrete=10,pink_terracotta=1,white_wool=2
+mini mini_jimmy black_concrete=2,black_terracotta=4,brown_wool=9,white_wool=1
+mini mini_suckalot black_concrete=4,gray_concrete=1,light_gray_concrete=4,redstone_block=2,white_wool=2
+mini mini_hollow amethyst_block=2,gold_block=1
+mini mini_beanis black_concrete=9,brown_terracotta=1,cyan_concrete=3,sea_lantern=2,smooth_sandstone=3
+mini mini_mullet black_concrete=1,brown_terracotta=1,brown_wool=2,cyan_concrete=1,gold_block=1,pink_concrete=4,purple_concrete=5,white_concrete=1,white_terracotta=1
+mini mini_giga black_wool=3,blue_concrete=1,brown_concrete=2,lapis_block=5,light_blue_concrete=1,smooth_quartz=2
+mini mini_hush light_blue_wool=2,sculk=4,warped_wart_block=1
+mini mini_weepington black_concrete=2,black_wool=2,light_blue_wool=2,red_wool=1,white_wool=5
+mini mini_conductor black_concrete=3,blue_concrete=2,gold_block=2,light_gray_concrete=2
+mini mini_clank black_concrete=2,gold_block=2,iron_block=6,white_terracotta=1
+mini mini_shadow_black black_concrete=3,black_wool=9,lime_wool=1,white_wool=1
+mini mini_shadow_white black_concrete=3,lime_wool=1,white_wool=10
+mini mini_shadow_brown black_concrete=3,brown_wool=9,lime_wool=1,white_wool=1
+mini mini_shadow_light_gray black_concrete=3,light_gray_wool=9,lime_wool=1,white_wool=1
+worn wings
+worn beer_cooler
+worn rupert_backpack
+worn teddy_backpack

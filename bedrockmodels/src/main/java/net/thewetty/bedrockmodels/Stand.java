@@ -24,7 +24,7 @@ final class Stand {
     private boolean flip;
     private int age;
 
-    Stand(Plugin plugin, GeyserLink geyser, String model, Location at, Player wearer, Collection<Player> viewers, Part part) {
+    Stand(Plugin plugin, GeyserLink geyser, String model, Location at, Player wearer, Collection<Player> viewers, Part part, float[] bend) {
         this.model = model;
         this.geyser = geyser;
         this.wearer = wearer;
@@ -43,6 +43,9 @@ final class Stand {
         geyser.add(entity.getUniqueId(), model, yaw);
         if (part != null) {
             geyser.part(entity.getUniqueId(), part, java.util.List.of());
+        }
+        if (bend != null) {
+            geyser.bend(entity.getUniqueId(), bend, java.util.List.of());
         }
         if (wearer != null) {
             wearer.addPassenger(entity);

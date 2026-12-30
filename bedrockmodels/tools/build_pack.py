@@ -6,6 +6,7 @@ import copy, hashlib, json, math, os, random, shutil, sys, zipfile
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bedrock import *
+import numpy as np
 java, out, zip_path = sys.argv[1:4]
 shutil.rmtree(out, ignore_errors=True)
 VERSION = [1, 0, 0]
@@ -22,10 +23,19 @@ BLOCKS = {  # base colour, speckle strength, pattern
     "black_concrete": ((10, 11, 16), 1, None), "gray_concrete": ((55, 58, 62), 1, None), "light_gray_concrete": ((126, 126, 116), 1, None),
     "black_terracotta": ((37, 23, 16), 2, None), "gold_block": ((248, 208, 62), 8, "metal"), "amethyst_block": ((134, 98, 191), 14, None),
     "crying_obsidian": ((32, 10, 60), 10, "tears"), "redstone_block": ((176, 25, 5), 12, None), "shroomlight": ((241, 147, 70), 14, None),
-    "smooth_quartz": ((236, 230, 223), 2, None), "polished_blackstone": ((53, 49, 57), 4, None)}
+    "smooth_quartz": ((236, 230, 223), 2, None), "polished_blackstone": ((53, 49, 57), 4, None),
+    "smooth_sandstone": ((223, 214, 170), 3, None), "birch_planks": ((193, 176, 121), 5, "planks"), "oak_planks": ((162, 130, 78), 6, "planks"), "terracotta": ((152, 94, 68), 2, None),
+    "brown_terracotta": ((77, 51, 36), 2, None), "red_terracotta": ((143, 61, 47), 2, None), "white_terracotta": ((210, 178, 161), 2, None), "pink_terracotta": ((162, 78, 79), 2, None),
+    "purple_concrete": ((100, 32, 156), 1, None), "pink_concrete": ((214, 101, 143), 1, None), "magenta_concrete": ((169, 48, 159), 1, None), "lime_concrete": ((94, 169, 24), 1, None),
+    "yellow_concrete": ((241, 175, 21), 1, None), "light_blue_concrete": ((36, 137, 199), 1, None), "blue_concrete": ((45, 47, 143), 1, None), "brown_concrete": ((96, 60, 32), 1, None),
+    "red_concrete": ((142, 33, 33), 1, None), "white_concrete": ((207, 213, 214), 1, None), "cyan_concrete": ((21, 119, 136), 1, None), "red_wool": ((161, 39, 35), 6, "wool"), "light_blue_wool": ((58, 175, 217), 7, "wool"),
+    "lapis_block": ((31, 67, 140), 9, None), "sea_lantern": ((172, 200, 190), 16, None), "diamond_block": ((98, 237, 228), 8, "metal"), "iron_block": ((220, 220, 220), 4, "metal"),
+    "sculk": ((13, 30, 36), 7, None), "warped_wart_block": ((23, 119, 121), 12, None)}
 NAMES = list(BLOCKS)
+ATLAS = (256, 192)
+SHADES = (1, .8, .6, .5)   # how the game shades a block's top, front and back, sides, and bottom
 def blocks_texture():
-    r = random.Random(5); im = Image.new('RGBA', (128, 64))
+    r = random.Random(5); im = Image.new('RGBA', ATLAS)
     for i, name in enumerate(NAMES):
         base, amount, pattern = BLOCKS[name]
         for y in range(16):
@@ -33,13 +43,23 @@ def blocks_texture():
                 k = r.randint(-amount, amount)
                 if pattern == "wool" and (x + y * 3) % 5 == 0: k -= amount
                 if pattern == "metal": k += 14 if x in (0,) or y == 0 else -34 if x == 15 or y == 15 else 0
+                if pattern == "planks" and (y % 4 == 3 or x == (3 if y // 4 % 2 else 11)): k -= 28
                 c = tuple(max(0, min(255, v + k)) for v in base)
                 if pattern == "tears" and r.random() < 0.09: c = (150, 40, 235)
-                im.putpixel((i % 8 * 16 + x, i // 8 * 16 + y), c + (255,))
+                for j, shade in enumerate(SHADES):
+                    im.putpixel(((i % 4 * 4 + j) * 16 + x, i // 4 * 16 + y), tuple(round(v * shade) for v in c) + (255,))
     return im
-def uv(block):
-    i = NAMES.index(block); u, v = i % 8 * 16, i // 8 * 16
+def uv(block, shade=0):
+    i = NAMES.index(block); u, v = (i % 4 * 4 + shade) * 16, i // 4 * 16
     return (u, v, u + 16, v + 16)
+def shaded(block, m):
+    """The box after matrix m, with the game's block shading drawn on, for models that ignore the light around them."""
+    r = m[:3, :3] / np.linalg.norm(m[:3, :3], axis=0); straight = np.allclose(np.abs(r).max(axis=0), 1, atol=1e-6); c = matrix_cube(m, uv(block))
+    for face, (axis, sign) in {"north": (2, -1), "south": (2, 1), "east": (0, 1), "west": (0, -1), "up": (1, 1), "down": (1, -1)}.items():
+        w = (np.eye(3) if straight else r)[:, axis] * sign
+        k = (0 if w[1] > 0 else 3) if abs(w[1]) > .7 else 1 if abs(w[2]) >= abs(w[0]) else 2
+        c["uv"][face]["uv"][0] += k * 16
+    return c
 image('textures/beanboys/blocks.png', blocks_texture())
 glass = Image.new('RGBA', (16, 16), (127, 63, 178, 95))
 for i in range(16):
@@ -122,6 +142,7 @@ entity("wings", split(bones)[0], "textures/entity/dragon/dragon", (256, 256), (7
 
 # ---- the bosses' block displays, as in BossLook.java ------------------------
 def shape(block, m, glow=False): return (matrix_cube(FLIP @ m, uv(block)), glow)
+def lamp(block, m): return shaded(block, FLIP @ m)   # as bright at night as by day
 def boxed(x, y, z, w, h, d): return chain(T(x, y, z), S(w, h, d))
 def deg(rad): return math.degrees(rad)
 LIFE = "q.life_time"
@@ -129,42 +150,87 @@ LIFE = "q.life_time"
 r = 2.4; strip = r * 0.828; body = []
 for i in range(4):
     a = R('y', i * 45)
-    body += [shape("black_concrete", a @ boxed(-strip / 2, .15, -r, strip, 1.9 + i * .004, 2 * r)),
-             shape("light_gray_concrete", a @ boxed(-strip * .42, 2.05, -r * .84, strip * .84, .2 + i * .004, 1.68 * r))]
-body += [shape("gray_concrete", boxed(-.6, 2.25, -.9, 1.2, .4, 1.2)), shape("redstone_block", boxed(-.25, 2.25, .9, .5, .12, .5), True),
-         shape("gray_concrete", boxed(-1.05, .1, r - .1, 2.1, .5, .25))]
+    body += [lamp("black_concrete", a @ boxed(-strip / 2, .15, -r, strip, 1.9 + i * .004, 2 * r)),
+             lamp("light_gray_concrete", a @ boxed(-strip * .42, 2.05, -r * .84, strip * .84, .2 + i * .004, 1.68 * r))]
+body += [lamp("gray_concrete", boxed(-.6, 2.25, -.9, 1.2, .4, 1.2)), lamp("redstone_block", boxed(-.25, 2.25, .9, .5, .12, .5)),
+         lamp("gray_concrete", boxed(-1.05, .1, r - .1, 2.1, .5, .25))]
 for s in (-1, 1):
-    body += [shape("redstone_block", chain(T(s * .55, 1.3, r + .02), R('z', deg(s * .42)), boxed(-.36, -.14, 0, .72, .28, .08)), True),
-             shape("shroomlight", chain(T(s * .5, 1.27, r + .05), boxed(-.09, -.09, 0, .18, .18, .08)), True)]
+    body += [lamp("redstone_block", chain(T(s * .55, 1.3, r + .02), R('z', deg(s * .42)), boxed(-.36, -.14, 0, .72, .28, .08))),
+             lamp("shroomlight", chain(T(s * .5, 1.27, r + .05), boxed(-.09, -.09, 0, .18, .18, .08)))]
 bones = [(dict(name="body"), body)]; moves = {}
 for i, x in enumerate((1.7, -1.7)):
     pivot = (-x * 16, .05 * 16, -1.7 * 16)
-    bones.append((dict(name=f"brush_{i}", parent="body", pivot=pivot), [shape("white_wool", chain(T(x, .05, 1.7), boxed(-.9, 0, -.06, 1.8, .08, .12)))]))
+    bones.append((dict(name=f"brush_{i}", parent="body", pivot=pivot), [lamp("white_wool", chain(T(x, .05, 1.7), boxed(-.9, 0, -.06, 1.8, .08, .12)))]))
     moves[f"brush_{i}"] = {"rotation": [0, f"{LIFE} * {-286 if i == 0 else 286}", 0]}
-lit, glow = split(bones)
-entity("suckalot", lit, "textures/beanboys/blocks", (128, 64), (7, 5), glow, moves)
+entity("suckalot", [bone(cubes=c, **a) for a, c in bones], "textures/beanboys/blocks", ATLAS, (7, 5), animation=moves, render="bright")
 
 HEAD = 5.85; r = .86; crown = []
-for side in range(4): crown.append(shape("gold_block", chain(T(0, HEAD, 0), R('y', side * 90), boxed(-r, 0, r - .14, 2 * r, .32, .14))))
+for side in range(4): crown.append(lamp("gold_block", chain(T(0, HEAD, 0), R('y', side * 90), boxed(-r, 0, r - .14, 2 * r, .32, .14))))
 for i in range(8):
     corner = i % 2 == 1; far = r * 1.414 if corner else r
-    crown.append(shape("gold_block" if corner else "amethyst_block", chain(T(0, HEAD, 0), R('y', i * 45), T(0, .25, far - .12), R('y', 45), boxed(-.12, 0, -.12, .24, .95 if corner else .6, .24))))
+    crown.append(lamp("gold_block" if corner else "amethyst_block", chain(T(0, HEAD, 0), R('y', i * 45), T(0, .25, far - .12), R('y', 45), boxed(-.12, 0, -.12, .24, .95 if corner else .6, .24))))
 bones = [(dict(name="body"), crown)]; moves = {}
 for i in range(5):
     at = (2.6 * 16, 3.6 * 16, 0); start = i * 72
     bones += [(dict(name=f"orbit_{i}", rot=(0, -start, 0)), []), (dict(name=f"bob_{i}", parent=f"orbit_{i}", pivot=at, rot=(0, 0, deg(.5))), []),
-              (dict(name=f"shard_{i}", parent=f"bob_{i}", pivot=at), [(cube([at[0] - 2.4, at[1] - 7.6, -2.4], [at[0] + 2.4, at[1] + 7.6, 2.4], {f: uv("crying_obsidian" if i % 2 == 0 else "amethyst_block") for f in SIDES}), True)])]
+              (dict(name=f"shard_{i}", parent=f"bob_{i}", pivot=at), [(cube([at[0] - 2.4, at[1] - 7.6, -2.4], [at[0] + 2.4, at[1] + 7.6, 2.4], {f: uv("crying_obsidian" if i % 2 == 0 else "amethyst_block") for f in SIDES}))])]
     moves[f"orbit_{i}"] = {"rotation": [0, f"{LIFE} * 57.3", 0]}
     moves[f"bob_{i}"] = {"position": [0, f"math.sin({LIFE} * 74.5 + {n(deg(i * 2))}) * 12.8", 0]}
     moves[f"shard_{i}"] = {"rotation": [f"{LIFE} * -57.3", 0, 0]}
-lit, glow = split(bones)
-entity("hollow_king", lit, "textures/beanboys/blocks", (128, 64), (7, 9), glow, moves)
+entity("hollow_king", [bone(cubes=c, **a) for a, c in bones], "textures/beanboys/blocks", ATLAS, (7, 9), animation=moves, render="bright")
 
-# name: (height, half width) from Kind.java
-for name, (h, half) in {"shadow": (4.25, 1.6), "jasper": (4.55, 1.9), "jimmy": (3.5, 1.5), "suckalot": (2.08, 2.4), "hollow": (6.24, 1.3)}.items():
+# ---- everything written down by tests/dumplook, which asks the BossNights plugin itself -------------
+# looks.txt tells the plugin how to recognise each model: which blocks, how many of each. For the ones that move it
+# also has, for each limb, which display to look at and what to take off to get the limb's own movement.
+LOOKS = json.load(open(os.path.join(DATA, 'looks.json'))); KNOWN = []
+def matrix(a): return np.array(a, float).reshape(4, 4).T
+def known(kind, name, blocks): KNOWN.append(f"{kind} {name} " + ",".join(f"{b}={blocks.count(b)}" for b in sorted(set(blocks))))
+def bounds(ms, extra=0):
+    p = np.concatenate([(m @ np.array([[x, y, z, 1] for x in (0, 1) for y in (0, 1) for z in (0, 1)]).T).T[:, :3] for m in ms])
+    return (n(2 * float(np.hypot(p[:, 0], p[:, 2]).max()) + 1 + 2 * extra), n(float(p[:, 1].max()) * 1.2 + 2 + extra))
+for name, parts, model in (("beanis", "boss beanis", "beanis"), ("jasper", "boss jasper", "jasper"), ("jasper_loaf", "boss jasper_loaf", "jasper_loaf"), ("weepington", "boss weepington", "weepington"), ("conductor", "boss conductor", "conductor")):
+    ps = LOOKS[parts]; ms = [matrix(p["at"]) for p in ps]
+    entity(model, [bone("body", cubes=[lamp(p["block"], m) for p, m in zip(ps, ms)])], "textures/beanboys/blocks", ATLAS, bounds(ms), render="bright")
+    known("boss", model, [p["block"] for p in ps])
+known("boss", "suckalot", [p["block"] for p in LOOKS["boss suckalot"]])
+known("boss", "hollow_king", [p["block"] for p in LOOKS["boss hollow"]] + ["crying_obsidian"] * 3 + ["amethyst_block"] * 2)
+
+# limb: (the limb it hangs on, pivot in blocks, whether the pivot is already in the dumped numbers, the numbers sent)
+# x y z a b c: moved and turned. s: stretched along y. A limb that is stretched doesn't stretch what hangs on it, except "flat".
+RIGS = {
+    "mullet": ("boss mullet", "boss", {"ALL": (None, (0, 0, 0), True, "yb"), "HEAD": ("ALL", (0, 3.3, 0), True, "a"), "LEFT": ("ALL", (.64, 3.15, 0), False, "abc"), "RIGHT": ("ALL", (-.64, 3.15, 0), False, "abc"),
+                                          "LEG_A": ("ALL", (-.32, 1.7, 0), False, "as"), "LEG_B": ("ALL", (.32, 1.7, 0), False, "as")}, 3),
+    "giga": ("boss giga", "boss", {"ALL": (None, (0, 0, 0), True, ""), "NECK": (None, (0, .35, 0), False, "abcs"), "HEAD": ("NECK", (0, .35, 0), False, "ya")}, 16),
+    "beanboy": ("beanboy", "helper", {"BODY": (None, (0, 0, 0), True, "yf"), "PICKAXE": ("BODY", None, False, "a"), "THUMB": ("BODY", None, False, "c"), "LEG_A": ("BODY", None, False, "a"), "LEG_B": ("BODY", None, False, "a")}, 1)}
+for name, (parts, kind, limbs, reach) in RIGS.items():
+    ps = LOOKS[parts]; bones = []; moves = {}; pre = ["v.step = q.life_time < 0.15 ? 1 : math.min(1, q.delta_time * 16);"]; init = []; count = 0; ms = []
+    known(kind, name, [p["block"] for p in ps]); KNOWN.append(f"seat {name} {LOOKS['kind ' + name]['seat'] if kind == 'boss' else 0}")
+    for limb, (parent, pivot, inside, numbers) in limbs.items():
+        mine = [(i, p) for i, p in enumerate(ps) if p["limb"] == limb]
+        pivot = pivot if pivot is not None else tuple(mine[0][1]["pivot"]); rest = np.eye(4) if inside else T(*pivot); at = (-pivot[0] * 16, pivot[1] * 16, -pivot[2] * 16)
+        cubes = [lamp(p["block"], rest @ matrix(p["at"])) for _, p in mine]; ms += [rest @ matrix(p["at"]) for _, p in mine]
+        v = {}
+        for k in numbers:
+            v[k] = f"v.n{count}"; how = "lerprotate" if k in "abc" else "lerp"; pre.append(f"v.n{count} = math.{how}(v.n{count} ?? {q(f'n{count}')}, {q(f'n{count}')}, v.step);"); count += 1
+        move = {}
+        if set("xyz") & set(v): move["position"] = [f"{v['x']} * 16" if "x" in v else 0, f"{v['y']} * 16" if "y" in v else 0, f"{v['z']} * -16" if "z" in v else 0]
+        if set("abc") & set(v): move["rotation"] = [v.get("a", 0), f"-{v['b']}" if "b" in v else 0, f"-{v['c']}" if "c" in v else 0]
+        if "f" in v: move["scale"] = [f"2 - {v['f']}", v["f"], f"2 - {v['f']}"]
+        bones.append(bone(limb.lower(), parent and parent.lower(), at, cubes if "s" not in v else ()))
+        if move: moves[limb.lower()] = move
+        if "s" in v:
+            bones.append(bone(limb.lower() + "_long", limb.lower(), at, cubes)); moves[limb.lower() + "_long"] = {"scale": [1, v["s"], 1]}
+        # shown display = limb @ at, so limb = shown @ inverse(at)
+        first = min(mine, key=lambda ip: np.linalg.cond(matrix(ip[1]["at"])))
+        KNOWN.append(f"limb {name} {limb} {parent or '-'} {first[0]} {numbers or '-'} " + ",".join(f"{x:.7g}" for x in (*pivot, *np.linalg.inv(rest @ matrix(first[1]["at"])).T.flatten())))
+    entity(name, bones, "textures/beanboys/blocks", ATLAS, bounds(ms, reach), animation=moves, pre=pre, render="bright")
+
+for name in sorted(k[5:] for k in LOOKS if k.startswith("kind ")):
+    h, half = LOOKS["kind " + name]["height"], LOOKS["kind " + name]["half"]
     w = 4.4 if name == "hollow" else max(5.6, half * 3.4); w8, tall, mid = w * 8, h * 10, h * .55 * 16
     entity(f"shield_{name}", [bone("shield", pivot=(0, mid, 0), cubes=[cube([-w8, mid - tall, -w8], [w8, mid + tall, w8], {f: (0, 0, 16, 16) for f in SIDES})])],
            "textures/beanboys/shield", (16, 16), (w * 1.5, h * 1.5 + 2), animation={"shield": {"rotation": [0, f"{LIFE} * -28.6", 0]}}, material="entity_alphablend", render="bright")
+    KNOWN.append(f"shield shield_{name} {n(w)} {n(h * 1.25)}")
 
 # ---- companions, as in Companions.java --------------------------------------
 STRIDE = "math.sin(q.modified_distance_moved * 401) * math.min(1, q.modified_move_speed * 6) * 34.4"
@@ -185,13 +251,11 @@ class Pet:
         for side in (-1, 1): s.box(coat, side * far - .035, y - .01, z, .07, .075, .045)
     def done(s, name):
         lit, glow = split([(dict(name="body"), s.still)] + s.bones)
-        entity(name, lit, "textures/beanboys/blocks", (128, 64), (2, 2.5), glow, s.moves)
+        entity(name, lit, "textures/beanboys/blocks", ATLAS, (2, 2.5), glow, s.moves)
 for coat in ("black", "white", "brown", "light_gray"):
     p = Pet(); c = coat + "_wool"; p.animal(c, c, .24, .2, .46, .17)
     p.box(c, -.12, .31, .17, .24, .22, .2); p.box("white_wool", -.06, .32, .37, .12, .1, .12); p.box("black_concrete", -.025, .395, .485, .05, .035, .02)
     p.box("lime_wool", -.05, .27, .44, .1, .1, .1); p.face(.37, .44, .05); p.ears(c, .53, .2, .075); p.done(f"mini_shadow_{coat}")
-p = Pet(); p.animal("gray_wool", "white_wool", .32, .25, .44, .11); p.box("white_wool", -.11, .13, .2, .22, .2, .035); p.box("gray_wool", -.13, .27, .16, .26, .2, .2)
-p.box("white_wool", -.06, .28, .35, .12, .08, .05); p.face(.36, .39, .06); p.ears("gray_wool", .47, .22, .07); p.done("mini_jasper")
 p = Pet(); p.animal("brown_wool", "brown_wool", .2, .17, .44, .17)
 for i in range(3): p.box("black_terracotta", -.104, .2, -.17 + i * .13, .208, .145, .045)
 p.box("brown_wool", -.105, .28, .17, .21, .18, .18); p.box("black_terracotta", -.03, .4, .172, .06, .064, .181); p.box("white_wool", -.05, .285, .34, .1, .07, .05)
@@ -211,11 +275,21 @@ for i in range(3):
     bones += [(dict(name=f"orbit_{i}", rot=(0, -i * 120, 0)), []), (dict(name=f"shard_{i}", parent=f"orbit_{i}", pivot=at, rot=(0, 0, deg(.6))),
               [(cube([at[0] - .8, at[1] - 2.24, -.8], [at[0] + .8, at[1] + 2.24, .8], {f: uv("gold_block" if i == 1 else "amethyst_block") for f in SIDES}), True)])]
     moves[f"orbit_{i}"] = {"rotation": [0, f"{LIFE} * 45.8", 0]}; moves[f"shard_{i}"] = {"position": [0, f"math.sin({LIFE} * 57.3 + {n(deg(i * 3))}) * 1.92", 0]}
-lit, glow = split(bones); entity("mini_hollow", lit, "textures/beanboys/blocks", (128, 64), (3, 3.5), glow, moves)
+lit, glow = split(bones); entity("mini_hollow", lit, "textures/beanboys/blocks", ATLAS, (3, 3.5), glow, moves)
+
+WAYS = {"LEG_A": [STRIDE, 0, 0], "LEG_B": ["-" + STRIDE, 0, 0], "TAIL": [0, f"math.sin({LIFE} * 200) * 25.8", 0]}
+for name in ("jasper", "beanis", "mullet", "giga", "hush", "weepington", "conductor", "clank"):
+    p = Pet()
+    for i, x in enumerate(LOOKS["mini " + name]):
+        if x["limb"] == "STILL": p.still.append(shape(x["block"], matrix(x["at"])))
+        else: p.part(f"part_{i}", x["block"], matrix(x["at"]), *x["pivot"], WAYS[x["limb"]])
+    p.done("mini_" + name)
+for name in ("jasper", "jimmy", "suckalot", "hollow", "beanis", "mullet", "giga", "hush", "weepington", "conductor", "clank"): known("mini", "mini_" + name, [x["block"] for x in LOOKS["mini " + name]])
+for coat in ("black", "white", "brown", "light_gray"): known("mini", "mini_shadow_" + coat, [coat + "_wool" if x["block"] == "black_wool" else x["block"] for x in LOOKS["mini shadow"]])
 
 # ---- trophy hall and things bosses throw --------------------------------------
 entity("pedestal", [bone("pedestal", cubes=[matrix_cube(FLIP @ boxed(-w / 2, y, -w / 2, w, h, w), uv(b)) for b, w, y, h in
-       (("polished_blackstone", 1.0, 0, .12), ("smooth_quartz", .76, .12, .71), ("gold_block", .9, .83, .12))])], "textures/beanboys/blocks", (128, 64), (2, 2))
+       (("polished_blackstone", 1.0, 0, .12), ("smooth_quartz", .76, .12, .71), ("gold_block", .9, .83, .12))])], "textures/beanboys/blocks", ATLAS, (2, 2))
 PICTURES = {"diamond": "diamond", "elytra": "elytra", "recovery_compass": "recovery_compass_item"}
 THROWN = {"slime_ball": "slimeball", "glass_bottle": "potion_bottle_empty", "cookie": "cookie", "gray_dye": "dye_powder_gray"}
 flat = {"north": (0, 0, 16, 16)}; both = {"north": (0, 0, 16, 16), "south": (16, 0, 0, 16)}
@@ -308,5 +382,6 @@ put('manifest.json', {"format_version": 2, "header": {"name": "BeanBoys models",
 image('pack_icon.png', Image.open(os.path.join(java, 'assets/dragonwings/textures/item/rupert_backpack.png')).convert('RGBA').crop((0, 64, 24, 80)).resize((96, 64), 0))
 zipped(zip_path)
 open(os.path.join(os.path.dirname(zip_path), 'models.txt'), 'w').write("\n".join(ENTITIES) + "\n")
+open(os.path.join(os.path.dirname(zip_path), 'looks.txt'), 'w').write("\n".join(KNOWN + ["worn " + x for x in ["wings"] + BACKPACKS]) + "\n")
 open(os.path.join(os.path.dirname(zip_path), 'pictures.txt'), 'w').write("\n".join(PICTURES_OF) + "\n")
 print(len(ENTITIES), "models, version", VERSION, os.path.getsize(zip_path), "bytes")
