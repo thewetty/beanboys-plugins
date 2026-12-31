@@ -98,6 +98,11 @@ final class Wars implements Listener {
         return war != null && war.plot.id() == p.id();
     }
 
+    /** Whether this player's clan is in a war, from the moment it was accepted. */
+    boolean inWar(Player p) {
+        return war != null && side(p) != 0;
+    }
+
     /** Whether this player is in the war and near the plot while the fight is on. */
     boolean fighting(Player p) {
         return war != null && war.fighting && side(p) != 0 && zone(war).has(p.getLocation());

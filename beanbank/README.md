@@ -1,6 +1,6 @@
-# BeanBank 1.2.1
+# BeanBank 1.3.0
 
-Money ("beans"), clans with a shared vault, safe trading, the Bean Market, land plots, homes and clan wars, for Paper 26.3. No resource pack, no other plugin needed.
+Money ("beans"), clans with a shared vault, safe trading, the Bean Market, land plots, homes, clan wars and noble ranks, for Paper 26.3. No resource pack, no other plugin needed.
 
 ## Players
 | Command | What |
@@ -21,10 +21,14 @@ Money ("beans"), clans with a shared vault, safe trading, the Bean Market, land 
 | `/home set`, `/home`, `/home info` | A paid home on land where you may build, and paid trips back |
 | `/exchange <how many>` | Diamonds for beans, one way, with a daily limit |
 | `/war challenge`, `accept`, `decline`, `join` | Two clans fight for one plot, if its owner says yes |
+| `/donate <amount>`, then `/donate <amount> confirm` | Give beans to the pot for good: your noble rank, and your clan's power |
+| `/noble`, `/noble ranks`, `top`, `clans` | Your rank and what is next, all ranks, the biggest donors, the strongest clans |
+| `/noble title king` or `queen`, `/noble sparkle on` or `off` | Which titles you want, and the sparks of the two highest ranks |
 
 ## Ops and console
 `/vault` (the diamonds), `vault info` (the economy), `vault log`, `/vault take <n>`, `/land all`, `/land server <size> <name>` (protect a public place),
 `/land allow <player>` (may buy land with things on it), `/land remove` (full refund), `/land bypass`, `/war stop`.
+`noble undo <player>` (their last donation goes back to them),
 `bank give <player> <amount> [reason]`, `bank take ...`, `bank log <player>`, `bank log clan <name>`,
 `/market remove <number>` (ops, in game: the item goes back to its seller), `bank check` (every balance against its history), `bank clanleader <player>`, `bank clanend <clan>`, `bank reload`.
 
@@ -56,6 +60,26 @@ Settings are in `plugins/BeanBank/land.yml` (`bank reload`). Land reaches from b
 - Nobody knows who built what before this came. So another player's bed on the land stops a purchase, and so do chests, unless the buyer's own
   bed is there or an op allowed it.
 - Going back to 1.1.0 keeps all money and leaves the land in `bank.db`, but nothing is protected until 1.2.0 returns. End a war first (`/war stop`).
+
+## Noble ranks and clan power
+Inspired by the nobility and guild donations of Conquer Online. Only beans count, never real money. Settings are in `plugins/BeanBank/noble.yml` (`bank reload`).
+
+| Rank | From | Places | Bonus |
+|---|---|---|---|
+| King / Queen | 50,000 | 1 | +40% experience from orbs, +2 hearts, +5% speed, safe falls 6 blocks deeper, luck 2, ring of sparks |
+| Prince / Princess | 30,000 | 2 | +30%, +2 hearts, +3% speed, 5 blocks, luck 1, ring of sparks |
+| Duke / Duchess | 20,000 | 3 | +25%, +1 heart, 4 blocks, luck 1 |
+| Earl / Countess | 12,000 | all | +20%, +1 heart, 3 blocks |
+| Baron / Baroness | 4,000 | all | +15%, 2 blocks |
+| Knight / Lady | 1,000 | all | +10% |
+
+- Everything a player ever gave counts. The top three ranks go to the biggest donors, so somebody can take a place by giving more.
+- Donations of clan members also count for the clan: power 1 to 5 at 5,000, 15,000, 35,000, 70,000 and 120,000. Each step is +2% damage
+  to monsters and 1,000 more blocks of land for each member. The beans stay with the clan when somebody leaves, and end with the clan.
+- Clan power does nothing to players, to the bosses of BossNights, or to mobs with a scoreboard tag that starts with `beanbank_fair`.
+  While their clan is in a war, nobles have no extra hearts, speed, luck or safe falls.
+- The bonuses are never saved with a player, so nothing stays behind without the plugin.
+- Going back to 1.2.1 keeps every donation in `bank.db` for when 1.3.0 returns.
 
 ## Build and test
 `mvn package` with Java 25. `tests/` needs Node with mineflayer (and bedrock-protocol for `bedrock.js`) and a private test

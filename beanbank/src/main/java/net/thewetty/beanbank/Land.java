@@ -227,10 +227,14 @@ final class Land {
         return Area.of(p.getWorld().getName(), x, z, x + (int) side - 1, z + (int) side - 1);
     }
 
+    private long mostLand(UUID u) {
+        return plugin.land().getLong("land.most-blocks") + plugin.nobles().moreLand(u);
+    }
+
     private void spend(Player p, long beans) {
         long had = book.blocksOf(p.getUniqueId());
         long side = 0;
-        while (side < 1000 && had + (side + 1) * (side + 1) <= plugin.land().getLong("land.most-blocks") && price(had, (side + 1) * (side + 1)) <= beans) {
+        while (side < 1000 && had + (side + 1) * (side + 1) <= mostLand(p.getUniqueId()) && price(had, (side + 1) * (side + 1)) <= beans) {
             side++;
         }
         int min = plugin.land().getInt("land.smallest-side");
@@ -315,7 +319,7 @@ final class Land {
         if (plan.expands() != 0 && (old == null || !old.owner().equals(u) || plugin.wars().over(old))) {
             throw new Refused("That is not your land any more.");
         }
-        long most = plugin.land().getLong("land.most-blocks");
+        long most = mostLand(u);
         if (book.blocksOf(u) - (old == null ? 0 : old.area().blocks()) + a.blocks() > most) {
             throw new Refused("One player can have " + BeanBankPlugin.number(most) + " blocks of land at most.");
         }

@@ -96,3 +96,29 @@ sections:
     tools-permission: beanbank.admin
     tools:
       - {label: "Stop the war", icon: "barrier blocks/barrier", tip: "Nobody wins", show: "war stop", confirm: "This ends the war for everyone. The land and the beans stay as they were."}
+
+  noble:
+    order: 53
+    command: donate
+    name: Noble ranks
+    icon: golden_helmet gold_helmet
+    tip: Donate beans, become King or Queen
+    live: noble
+    guide:
+      - "Give beans to the pot, and you rise from Knight or Lady up to King or Queen. What you give is gone for good, and only beans count."
+      - ""
+      - "Every rank has a title in chat and a bonus, from more experience up to extra hearts. All ranks shows what each one needs."
+      - "There is one King or Queen, two Princes or Princesses and three Dukes or Duchesses: the biggest donors. Somebody who gives more can take your place."
+      - ""
+      - "Are you in a clan? Then the same beans also raise your clan's power, up to 5. Everyone in it does more damage to monsters and may own more land."
+      - "Clan power doesn't work on bosses or players, and nobles lose their extra hearts in a clan war, so nobody can buy a win."
+    buttons:
+      - {label: "Give beans", icon: "gold_nugget", tip: "Your beans are gone for good", show: "donate {number:How many beans?:100} confirm", confirm: "Give these beans to the pot? You don't get them back."}
+      - {label: "All ranks", icon: "writable_book book_writable", tip: "What they need and what you get", show: "noble ranks"}
+      - {label: "Biggest donors", icon: "golden_helmet gold_helmet", show: "noble top"}
+      - {label: "Strongest clans", icon: "iron_sword", show: "noble clans"}
+      - {label: "King or Queen?", icon: "name_tag", tip: "Which titles you want", show: "noble title {pick:Which titles do you want?}"}
+      - {label: "My sparks", icon: "blaze_powder", tip: "For the two highest ranks", show: "noble sparkle {pick:Sparks above your head?}"}
+    tools-permission: beanbank.admin
+    tools:
+      - {label: "Give a donation back", icon: "gold_ingot", tip: "Their last one, after a mistake", show: "noble undo {anyone}"}

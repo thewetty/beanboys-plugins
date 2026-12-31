@@ -1,0 +1,39 @@
+# The pot: players donate beans for good. It raises their own noble rank, and the power of their clan.
+# After editing, type "bank reload" in the console. No restart needed.
+
+# false switches off donating, titles and every bonus. Nothing that was given is lost.
+enabled: true
+# The smallest donation.
+minimum: 10
+
+# Counted over everything a player ever gave. A rank never runs out.
+# places: how many players can have this rank at once. The biggest donors get them, and somebody can take a place by giving more.
+#   0 means everybody who gave enough. Who finds no place gets the next rank down.
+# xp-percent: more experience from orbs. fall-blocks: how many blocks further you can fall unhurt.
+# hearts: extra hearts. luck: better fishing and treasure chests. speed-percent: faster walking.
+ranks:
+  knight: {beans: 1000, places: 0, xp-percent: 10, fall-blocks: 0, hearts: 0, luck: 0, speed-percent: 0}
+  baron: {beans: 4000, places: 0, xp-percent: 15, fall-blocks: 2, hearts: 0, luck: 0, speed-percent: 0}
+  earl: {beans: 12000, places: 0, xp-percent: 20, fall-blocks: 3, hearts: 1, luck: 0, speed-percent: 0}
+  duke: {beans: 20000, places: 3, xp-percent: 25, fall-blocks: 4, hearts: 1, luck: 1, speed-percent: 0}
+  prince: {beans: 30000, places: 2, xp-percent: 30, fall-blocks: 5, hearts: 2, luck: 1, speed-percent: 3}
+  king: {beans: 50000, places: 1, xp-percent: 40, fall-blocks: 6, hearts: 2, luck: 2, speed-percent: 5}
+
+# What players donate while they are in a clan also counts for that clan. It stays with the clan when they leave.
+clan:
+  # The beans needed for power 1, 2, 3 and so on.
+  levels: [5000, 15000, 35000, 70000, 120000]
+  # For each point of power: more damage to monsters, never to players, and more land each member may own (blocks).
+  damage-percent: 2
+  more-land: 1000
+  # Whether the damage also works on the bosses of boss nights.
+  against-bosses: false
+
+# Whether nobles keep their extra hearts, speed, luck and safe falls while their clan fights a clan war.
+in-wars: false
+# Title in front of the name in chat.
+show-in-chat: true
+# Everybody hears it when a King or Queen joins.
+announce-king: true
+# A small ring of sparks above a King, Queen, Prince or Princess. They can switch their own off.
+sparkle: true

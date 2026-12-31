@@ -1,8 +1,8 @@
 name: BeanBank
-version: 1.2.1
+version: 1.3.0
 main: net.thewetty.beanbank.BeanBankPlugin
 api-version: '26.3'
-description: In-game money, clans with a shared vault, safe trading, a market, land and homes
+description: In-game money, clans with a shared vault, safe trading, a market, land, homes and noble ranks
 commands:
   bank:
     description: See your money and what happened to it
@@ -41,6 +41,13 @@ commands:
   war:
     description: Fight another clan for a piece of land
     usage: /war
+  donate:
+    description: Give beans to the pot for a noble rank and clan power
+    usage: /donate <amount>
+  noble:
+    description: Your noble rank, all ranks and the biggest donors
+    usage: /noble
+    aliases: [nobility, rank]
 permissions:
   beanbank.admin:
     description: Give, take, check and reload

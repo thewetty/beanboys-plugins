@@ -170,6 +170,7 @@ final class Diamonds implements Listener {
             case "HOME" -> "homes and trips";
             case "CLAN" -> "starting clans";
             case "ADMIN" -> "given or taken by ops";
+            case "DONATE" -> "given to the pot";
             case "WAR" -> "stakes of a war that is still on";
             default -> kind.toLowerCase(Locale.ROOT);
         };

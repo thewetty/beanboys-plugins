@@ -62,10 +62,12 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
     private Trades trades;
     private Market market;
     private YamlConfiguration landConfig;
+    private YamlConfiguration nobleConfig;
     private Land land;
     private Homes homes;
     private Diamonds diamonds;
     private Wars wars;
+    private Nobles nobles;
     private Commands commands;
     private final Map<UUID, Today> today = new HashMap<>();
     /** Clan names for the chat, which runs on another thread. */
@@ -97,13 +99,14 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
             homes = new Homes(this, book, land);
             diamonds = new Diamonds(this, book);
             wars = new Wars(this, book, land);
+            nobles = new Nobles(this);
         } catch (BankException e) {
             report(e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
         commands = new Commands(this, trades, market);
-        for (String name : List.of("bank", "pay", "clan", "cc", "trade", "market", "land", "home", "exchange", "vault", "war")) {
+        for (String name : List.of("bank", "pay", "clan", "cc", "trade", "market", "land", "home", "exchange", "vault", "war", "donate", "noble")) {
             getCommand(name).setExecutor(commands);
             getCommand(name).setTabCompleter(commands);
         }
@@ -115,9 +118,11 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(homes, this);
         getServer().getPluginManager().registerEvents(diamonds, this);
         getServer().getPluginManager().registerEvents(wars, this);
+        getServer().getPluginManager().registerEvents(nobles, this);
         getServer().getScheduler().runTaskTimer(this, () -> {
             try {
                 wars.tick();
+                nobles.tick();
             } catch (BankException e) {
                 report(e);
             }
@@ -140,6 +145,9 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         if (wars != null) {
             wars.hideBars();
         }
+        if (nobles != null) {
+            nobles.off();
+        }
         for (UUID u : List.copyOf(today.keySet())) {
             flush(u);
         }
@@ -158,22 +166,35 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         return handover;
     }
 
-    /** land.yml, with this version's own values for anything missing in it. A broken file keeps the last good one. */
     void loadLand() {
-        File f = new File(getDataFolder(), "land.yml");
+        landConfig = read("land.yml", landConfig);
+        nobleConfig = read("noble.yml", nobleConfig);
+    }
+
+    /** A settings file, with this version's own values for anything missing in it. A broken file keeps the last good one. */
+    private YamlConfiguration read(String name, YamlConfiguration before) {
+        File f = new File(getDataFolder(), name);
         if (!f.exists()) {
-            saveResource("land.yml", false);
+            saveResource(name, false);
         }
-        YamlConfiguration ours = YamlConfiguration.loadConfiguration(new InputStreamReader(getResource("land.yml"), StandardCharsets.UTF_8));
+        YamlConfiguration ours = YamlConfiguration.loadConfiguration(new InputStreamReader(getResource(name), StandardCharsets.UTF_8));
         YamlConfiguration y = new YamlConfiguration();
         try {
             y.load(f);
         } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
-            getLogger().severe("land.yml can't be read, so " + (landConfig == null ? "the normal settings" : "the settings from before") + " are used: " + e.getMessage());
-            y = landConfig == null ? ours : landConfig;
+            getLogger().severe(name + " can't be read, so " + (before == null ? "the normal settings" : "the settings from before") + " are used: " + e.getMessage());
+            y = before == null ? ours : before;
         }
         y.setDefaults(ours);
-        landConfig = y;
+        return y;
+    }
+
+    YamlConfiguration noble() {
+        return nobleConfig;
+    }
+
+    Nobles nobles() {
+        return nobles;
     }
 
     YamlConfiguration land() {
@@ -427,11 +448,14 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
         String clan = clanNames.get(e.getPlayer().getUniqueId());
-        if (clan == null || !getConfig().getBoolean("clans.show-in-chat", true)) {
+        Component title = nobles.chatTitle(e.getPlayer().getUniqueId());
+        boolean showClan = clan != null && getConfig().getBoolean("clans.show-in-chat", true);
+        if (!showClan && title.equals(Component.empty())) {
             return;
         }
         var before = e.renderer();
-        Component tag = Component.text("[" + clan + "] ", NamedTextColor.AQUA);
+        Component tag = !showClan ? title : Component.empty().append(Component.text("[" + clan, NamedTextColor.AQUA))
+                .append(nobles.chatStars(e.getPlayer().getUniqueId())).append(Component.text("] ", NamedTextColor.AQUA)).append(title);
         e.renderer((source, name, message, viewer) -> Component.empty().append(tag).append(before.render(source, name, message, viewer)));
     }
 

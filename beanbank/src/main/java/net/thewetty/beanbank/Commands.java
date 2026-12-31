@@ -45,6 +45,8 @@ final class Commands implements TabExecutor {
                     throw new Refused("Only ops can look into the vault.");
                 }
                 plugin.diamonds().vault(sender, args);
+            } else if (command.getName().equals("noble")) {
+                plugin.nobles().noble(sender, args);
             } else if (!(sender instanceof Player p)) {
                 sender.sendMessage("Only players can use this.");
             } else {
@@ -57,6 +59,7 @@ final class Commands implements TabExecutor {
                     case "land" -> plugin.plots().command(p, args);
                     case "home" -> plugin.homes().command(p, args);
                     case "exchange" -> plugin.diamonds().exchange(p, args);
+                    case "donate" -> plugin.nobles().donate(p, args);
                     case "war" -> plugin.wars().command(p, args);
                     default -> { }
                 }
@@ -72,7 +75,7 @@ final class Commands implements TabExecutor {
 
     // ---- reading what people typed -------------------------------------
 
-    private static long amount(String s) {
+    static long amount(String s) {
         String digits = s.replace(",", "");
         if (!digits.matches("\\d{1,13}") || Long.parseLong(digits) < 1) {
             throw new Refused("\"" + s + "\" is not an amount. Use a whole number, such as 50.");
@@ -208,6 +211,8 @@ final class Commands implements TabExecutor {
             case "reload" -> {
                 plugin.reloadConfig();
                 plugin.loadLand();
+                plugin.nobles().load();
+                plugin.nobles().refresh();
                 plugin.tell(to, "Settings are loaded again.");
             }
             case "clanleader" -> {
@@ -503,6 +508,9 @@ final class Commands implements TabExecutor {
         plugin.tell(p, c.name() + ", led by " + bank().name(c.leader()));
         plugin.tell(p, "Members: " + String.join(", ", bank().members(c).stream().map(Bank.Member::name).toList()));
         plugin.tell(p, "Vault: " + plugin.money(bank().balance(c.account())) + ". " + (c.leaderOnly() ? "Only the leader" : "Everyone") + " can take money out.");
+        if (plugin.nobles().isOn()) {
+            plugin.tell(p, plugin.nobles().clanLine(c));
+        }
         plugin.tell(p, "/clan deposit and /clan withdraw move money, /clan vault shows who did, and /cc talks to the clan.");
     }
 
@@ -557,6 +565,21 @@ final class Commands implements TabExecutor {
                     addOnline(sender, out);
                 } else if (args.length == 2 && args[0].equalsIgnoreCase("vault")) {
                     out.addAll(List.of("everyone", "leader"));
+                }
+            }
+            case "noble" -> {
+                if (args.length == 1) {
+                    out.addAll(List.of("ranks", "top", "clans", "title", "sparkle"));
+                    if (sender.hasPermission("beanbank.admin")) {
+                        out.add("undo");
+                    }
+                } else if (args.length == 2) {
+                    switch (args[0].toLowerCase(Locale.ROOT)) {
+                        case "title" -> out.addAll(List.of("king", "queen"));
+                        case "sparkle" -> out.addAll(List.of("on", "off"));
+                        case "undo" -> addOnline(sender, out);
+                        default -> { }
+                    }
                 }
             }
             case "land" -> landWords(sender, args, out);
