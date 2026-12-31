@@ -4,13 +4,13 @@ sections:
     order: 47
     command: land
     name: My land
-    icon: grass_block_side blocks/grass_side_carried
+    icon: golden_shovel gold_shovel
     tip: Buy your own land, safe from griefers
     live: land
     guide:
       - "Buy a piece of land with beans and it is yours, from bedrock to the sky. The more beans you spend, the bigger it is."
       - ""
-      - "Stand in the middle of your future land and pick Choose a square, or Spend some beans. A gold border shows you what you get before you pay."
+      - "Stand in the middle of your future land and pick Choose a square, or Spend beans. A gold border shows you what you get before you pay."
       - "Bigger land costs more for each block: a first 16 x 16 is 256 beans, 32 x 32 is 1,792."
       - ""
       - "Nobody else can break, build or open chests there, and creepers do no damage to it. Your clan can build, unless you switch that off. You can also trust single friends."
@@ -19,8 +19,8 @@ sections:
       - "Is there already something built? Sleep in a bed there first, so the server knows it is your place. If somebody else lives there, you can't buy it."
       - "You can give land up again and get half of the beans back."
     buttons:
-      - {label: "Choose a square", icon: "map_empty map_empty", tip: "Stand in the middle first", show: "land size {number:How many blocks wide?:16}"}
-      - {label: "Spend some beans", icon: "gold_nugget", tip: "As much land as that buys", show: "land spend {number:How many beans?:256}"}
+      - {label: "Choose a square", icon: "map map_empty", tip: "Stand in the middle first", show: "land size {number:How many blocks wide?:16}"}
+      - {label: "Spend beans", icon: "gold_nugget", tip: "As much land as that buys", show: "land spend {number:How many beans?:256}"}
       - {label: "Buy what I chose", icon: "emerald", tip: "Look at the gold border first", show: "land buy", confirm: "Buy the land you chose? You saw the price when you chose it."}
       - {label: "See the borders", icon: "spyglass", tip: "Gold is yours, red is not", show: "land show"}
       - {label: "Let a friend build", icon: "name_tag", tip: "Stand on your land", show: "land trust {anyone}"}
@@ -32,7 +32,7 @@ sections:
     tools-permission: beanbank.admin
     tools:
       - {label: "All land", icon: "filled_map map_filled", show: "land all"}
-      - {label: "Protect a public place", icon: "shield empty_armor_slot_shield", tip: "Free. Only ops can build there", show: "land server {number:How many blocks wide?:32} {text:Its name:30}"}
+      - {label: "Protect a public place", icon: "iron_chestplate", tip: "Free. Only ops can build there", show: "land server {number:How many blocks wide?:32} {text:Its name:30}"}
       - {label: "Allow a purchase", icon: "name_tag", tip: "For land with things on it", show: "land allow {anyone}"}
       - {label: "Take this land away", icon: "barrier blocks/barrier", tip: "The owner gets everything back", show: "land remove confirm", confirm: "This frees the land you are standing on. The owner gets the full price back."}
       - {label: "Build anywhere", icon: "golden_pickaxe gold_pickaxe", tip: "On or off", show: "land bypass"}
@@ -41,7 +41,7 @@ sections:
     order: 48
     command: home
     name: Home
-    icon: red_bed bed_red
+    icon: oak_door door_wood
     tip: Teleport back to your house
     live: home info
     guide:
@@ -51,12 +51,12 @@ sections:
       - "Stand still for 5 seconds after you ask. If you move or get hurt, you stay where you are and pay nothing."
     buttons:
       - {label: "Take me home", icon: "ender_pearl", tip: "Stand still for 5 seconds", run: "home"}
-      - {label: "This is my home", icon: "red_bed bed_red", tip: "The spot you are standing on", show: "home set", confirm: "Make the spot you are standing on your home? This page showed what it costs."}
+      - {label: "This is my home", icon: "oak_door door_wood", tip: "The spot you are standing on", show: "home set", confirm: "Make the spot you are standing on your home? This page showed what it costs."}
 
   diamonds:
     order: 49
     command: exchange
-    name: Diamonds for beans
+    name: Trade diamonds
     icon: diamond
     tip: Trade in your diamonds
     live: exchange
@@ -92,7 +92,7 @@ sections:
       - {label: "Go to the fight", icon: "ender_pearl", tip: "You are brought back afterwards", when: clan, run: "war join"}
       - {label: "Challenge them", icon: "diamond_sword", tip: "Stand on the land you want", when: clan-leader, show: "war challenge confirm", confirm: "You put up as many beans as this land is worth. If you win, you get the land and your beans back. If you lose, its owner gets the beans."}
       - {label: "Say yes to a war", icon: "iron_sword", tip: "Only for the land's owner", when: clan, show: "war accept", confirm: "If you lose, the other clan gets your land and everything built on it. If you win, you get their beans. Are you sure?"}
-      - {label: "Say no to a war", icon: "shield empty_armor_slot_shield", tip: "Nothing happens to your land", when: clan, show: "war decline"}
+      - {label: "Say no to a war", icon: "barrier blocks/barrier", tip: "Nothing happens to your land", when: clan, show: "war decline"}
     tools-permission: beanbank.admin
     tools:
       - {label: "Stop the war", icon: "barrier blocks/barrier", tip: "Nobody wins", show: "war stop", confirm: "This ends the war for everyone. The land and the beans stay as they were."}
