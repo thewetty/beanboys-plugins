@@ -10,6 +10,10 @@ backpacks:
   rupert_backpack: []
   beer_cooler: []
 
+# Backpacks stay on with an elytra. While you glide, your own backpack is hidden from
+# your own screen, because it would cover the view. Everyone else still sees it.
+hide-own-while-gliding: true
+
 # A chat line (picked at random) and sounds when one of these players joins.
 # <player> is their name and <number> is a random number from 24 to 99.
 join-gags:

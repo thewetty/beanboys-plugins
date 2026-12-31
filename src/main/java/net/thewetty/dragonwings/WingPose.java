@@ -49,14 +49,59 @@ final class WingPose {
         return m.scale(scale).rotateY((float) -Math.PI);
     }
 
-    /** A backpack, whose model is drawn around the wearer's neck. */
-    static Matrix4f backpack(boolean sneaking, float height, Matrix4f lying) {
+    /** One pixel of the player model, in blocks. */
+    private static final float PIXEL = 0.9375f / 16f;
+
+    /**
+     * A backpack, whose model is drawn around the wearer's neck. The player's back is 2 pixels behind the neck.
+     *
+     * With an elytra on, the backpack rests on the outside of the folded wings, which are 3 pixels thick and hang
+     * at 15 degrees (40 when sneaking). In flight the wings open sideways and leave the back free, so the backpack
+     * goes back against it, and lower down, because a flying player's head is bent back.
+     *
+     * @param elytra whether the wearer has an elytra on
+     * @param spread how far the elytra is open, from 0 (folded) to 1
+     * @param flight 0 on the ground, 1 when gliding
+     */
+    static Matrix4f backpack(boolean sneaking, float height, Matrix4f lying, boolean elytra, float spread, float flight) {
         Matrix4f m = new Matrix4f().rotateY((float) Math.PI).translate(0, -height, 0).mul(lying)
-                .translate(0, sneaking ? 1.20f : 1.406f, sneaking ? 0.0f : 0f);
-        if (sneaking) {
-            m.rotateX((float) Math.toRadians(28.6));
+                .translate(0, sneaking ? 1.094f : 1.406f, 0);
+        if (elytra) {
+            m.translate(0, 0, 2 * PIXEL)
+                    .rotateX((float) Math.toRadians(sneaking ? -40 : -15 * (1 - spread)))
+                    .translate(0, -4.2f * flight * PIXEL, (1 - 1.8f * spread) * PIXEL);
+        } else if (sneaking) {
+            m.rotateX((float) Math.toRadians(-28.6));
         }
         return m.scale(0.9375f).rotateY((float) -Math.PI);
+    }
+
+    /**
+     * The same tilt and bank the game gives a gliding player's body.
+     *
+     * @param ticks how long the player has been gliding
+     * @param bank  angle between where they look and where they move, in radians
+     */
+    static Matrix4f gliding(int ticks, float pitch, float bank) {
+        float amount = Math.min(1f, ticks * ticks / 100f);
+        return new Matrix4f().rotateX((float) Math.toRadians(amount * (-90f - pitch))).rotateY(bank);
+    }
+
+    /** Matches the game's own sum for how far a gliding body rolls in a turn. */
+    static float bank(double dx, double dz, double lookX, double lookZ) {
+        double move = Math.hypot(dx, dz);
+        double look = Math.hypot(lookX, lookZ);
+        if (move < 0.003 || look < 0.003) {
+            return 0f;
+        }
+        double dot = (dx * lookX + dz * lookZ) / (move * look);
+        return (float) (Math.signum(dx * lookZ - dz * lookX) * Math.acos(Math.min(1, Math.abs(dot))));
+    }
+
+    /** How far the game opens a gliding player's elytra: fully when level or climbing, folded in a steep dive. */
+    static float spread(double dx, double dy, double dz) {
+        double speed = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return dy >= 0 || speed < 0.003 ? 1f : (float) (1 - Math.pow(-dy / speed, 1.5));
     }
 
     /** The same tilt the game gives a swimming or crawling player's body. */

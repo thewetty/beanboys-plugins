@@ -76,6 +76,11 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         String model;
         Stand stand;
         float swim;
+        int glideTicks;
+        float spread;
+        float flight;
+        Location last;
+        boolean hiddenFromSelf;
     }
 
     private static final class Boss {
@@ -436,6 +441,15 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         if (w.stand != null) {
             w.stand.turn(display.getYaw(), viewerIds);
             geyser.pose(w.stand.id(), pose(p, w), viewerIds);
+            // In first person a gliding player's back is right in front of the camera.
+            if (p.isGliding() != w.hiddenFromSelf && viewerIds.contains(p.getUniqueId())) {
+                w.hiddenFromSelf = p.isGliding();
+                if (w.hiddenFromSelf) {
+                    w.stand.hide(this, p);
+                } else {
+                    w.stand.show(this, p);
+                }
+            }
         }
     }
 
@@ -446,8 +460,26 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         boolean spinning = p.isRiptiding();
         float amount = spinning ? 1f : w.swim;
         float lie = amount * (spinning || p.isInWater() ? -90f - p.getPitch() : -90f);
+        boolean gliding = p.isGliding();
+        w.glideTicks = gliding ? w.glideTicks + 1 : 0;
+        if (gliding) {
+            lie = Math.min(1f, w.glideTicks * w.glideTicks / 100f) * (-90f - p.getPitch());
+        }
+        Location now = p.getLocation();
+        float open = 0;
+        if (gliding) {
+            // The game folds the elytra in a steep dive.
+            var move = w.last == null || w.last.getWorld() != now.getWorld() ? now.toVector().zero() : now.toVector().subtract(w.last.toVector());
+            double speed = move.length();
+            open = move.getY() >= 0 || speed < 0.003 ? 1f : (float) (1 - Math.pow(-move.getY() / speed, 1.5));
+        }
+        w.last = now;
+        w.spread += (open - w.spread) * 0.3f;
+        w.flight += ((gliding ? 1f : 0f) - w.flight) * 0.3f;
+        var chest = p.getInventory().getChestplate();
+        boolean elytra = chest != null && chest.getType() == Material.ELYTRA;
         return new GeyserLink.Pose(p.isSprinting() || !((Entity) p).isOnGround(), p.getPose() == Pose.SNEAKING,
-                amount > 0 && swimming, Math.round(lie * 2) / 2f);
+                !gliding && amount > 0 && swimming, Math.round(lie * 2) / 2f, elytra, Math.round(w.spread * 20) / 20f, Math.round(w.flight * 20) / 20f);
     }
 
     private void undress(Player p) {

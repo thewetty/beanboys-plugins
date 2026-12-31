@@ -107,6 +107,15 @@ def worn(down, back, bend):
     return {"tip": {"rotation": [f"-{q('lie')}", 0, 0]},
             "swim": {"position": [0, f"{q('swim')} ? -16 : 0", f"{q('swim')} ? 4.8 : 0"]},
             "torso": {"position": [0, f"{q('sneak')} ? {-down} : 0", f"{q('sneak')} ? {back} : 0"], "rotation": [f"{q('sneak')} ? {-bend} : 0", 0, 0]}}
+def carried():
+    """A backpack: like worn(), and with an elytra on it rests on the outside of the folded wings. In flight they open
+    sideways ("spread"), so it goes back against the wearer's back, and lower ("flight"), clear of the head.
+    Bedrock's own sneaking pose is a little different from Java's, so the numbers for sneaking are too."""
+    m = worn(3.296, 0, -28.6); px = 0.9375
+    m["torso"]["position"][2] = f"{q('elytra')} ? {2 * px} : 0"
+    m["torso"]["rotation"][0] = f"{q('elytra')} ? ({q('sneak')} ? 48 : 15 * (1 - {q('spread')})) : ({q('sneak')} ? 28.6 : 0)"
+    m["pack"] = {"position": [0, f"{q('flight')} * {n(-4.2 * px)}", f"{q('elytra')} ? ({px} * (1 - 1.8 * {q('spread')})) : 0"]}
+    return m
 def frame(pivot): return [(dict(name="tip"), []), (dict(name="swim", parent="tip"), []), (dict(name="torso", parent="swim", pivot=pivot), [])]
 def load(name): return json.load(open(os.path.join(java, f'assets/dragonwings/models/item/{name}.json')))
 NECK = 1.406 * 16
@@ -116,7 +125,7 @@ for name in BACKPACKS:
     image(f'textures/beanboys/{name}.png', im)
     cubes = java_elements(load(name)["elements"], im.width, 0.9375, NECK)
     lit, glow = split(frame((0, NECK, 0)) + [(dict(name="pack", parent="torso", pivot=(0, NECK, 0)), cubes)])
-    entity(name, lit, f"textures/beanboys/{name}", im.size, (4, 4), glow, worn(3.296, 0, 28.6))
+    entity(name, lit, f"textures/beanboys/{name}", im.size, (4, 4), glow, carried())
 
 SCALE = 0.65; HINGE = (1.25 * 16, 0.17 * 16)
 bones = frame((0, HINGE[0], HINGE[1]))

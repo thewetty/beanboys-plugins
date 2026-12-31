@@ -58,6 +58,10 @@ final class Stand {
         age = 0;
     }
 
+    void hide(Plugin plugin, Player viewer) {
+        viewer.hideEntity(plugin, entity);
+    }
+
     /** Changes sent while a viewer's game was still loading the model can get lost, so say everything again soon after. */
     void settle(Collection<UUID> viewers) {
         if (++age == 10 || age == 40) {

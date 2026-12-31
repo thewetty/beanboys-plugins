@@ -1,4 +1,4 @@
-# BedrockModels 1.2.0
+# BedrockModels 1.3.0
 
 Shows the server's custom models to Bedrock players who join through Geyser. Java players are never sent anything by it.
 
@@ -11,7 +11,7 @@ Shows the server's custom models to Bedrock players who join through Geyser. Jav
 | Any other block or item display, one by one, up to 200 | any plugin or datapack, new bosses included |
 
 ## Install
-Needs Paper 26.3, Java 25 and Geyser-Spigot 2.12.1 build 1280 or newer (tested on 1280 and 1352). Put `BedrockModels-1.2.0.jar` in `plugins/` and restart. Nothing in Geyser's settings changes. The plugin writes its Bedrock pack to `plugins/BedrockModels/` and Geyser offers it to Bedrock players when they join.
+Needs Paper 26.3, Java 25 and Geyser-Spigot 2.12.1 build 1280 or newer (tested on 1280 and 1352). Put `BedrockModels-1.3.0.jar` in `plugins/` and restart. Nothing in Geyser's settings changes. The plugin writes its Bedrock pack to `plugins/BedrockModels/` and Geyser offers it to Bedrock players when they join.
 
 Console check after the start: `bedrockmodels status` says `Ready with 52 models.`
 
@@ -34,6 +34,7 @@ A few parts use Geyser's inside rather than its promised API: turning, visibilit
 
 ## Known limits
 - Never seen in a real Bedrock game yet. See `bedrock-check-list.md`.
+- Backpacks follow DragonWings 1.5.0: they stay on with an elytra, and a Bedrock player's own backpack is hidden from them while they glide.
 - An elytra with the dragon look is a plain elytra on Bedrock.
 - Text displays are Geyser's own work. Items with a Java resource pack look, player heads and blocks that aren't whole cubes are simplified or left out.
 - Block colours for the bosses are look-alikes drawn for this plugin. Everything else names the game's own textures. No Mojang artwork is in the jar.

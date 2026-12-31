@@ -42,9 +42,12 @@ import org.geysermc.geyser.session.GeyserSession;
 final class GeyserLink {
     static final String NAMESPACE = "beanboys";
 
-    /** How the wearer of a cosmetic is standing. */
-    record Pose(boolean moving, boolean sneak, boolean swim, float lie) {
-        static final Pose STILL = new Pose(false, false, false, 0);
+    /**
+     * How the wearer of a cosmetic is standing. Lie is how far the body is tipped over, in degrees. Spread is how far
+     * their elytra is open and flight how far they are into a glide, both from 0 to 1.
+     */
+    record Pose(boolean moving, boolean sneak, boolean swim, float lie, boolean elytra, float spread, float flight) {
+        static final Pose STILL = new Pose(false, false, false, 0, false, 0, 0);
     }
 
     private final JavaPlugin plugin;
@@ -69,7 +72,8 @@ final class GeyserLink {
     private record Numbers(GeyserIntEntityProperty picture, GeyserBooleanEntityProperty glow, GeyserBooleanEntityProperty face, List<GeyserFloatEntityProperty> place) {}
 
     private record Properties(GeyserBooleanEntityProperty moving, GeyserBooleanEntityProperty sneak,
-            GeyserBooleanEntityProperty swim, GeyserFloatEntityProperty lie) {}
+            GeyserBooleanEntityProperty swim, GeyserFloatEntityProperty lie,
+            GeyserBooleanEntityProperty elytra, GeyserFloatEntityProperty spread, GeyserFloatEntityProperty flight) {}
 
     GeyserLink(JavaPlugin plugin, List<String> models, Looks looks) {
         this.looks = looks;
@@ -113,7 +117,10 @@ final class GeyserLink {
                     e.registerBooleanProperty(id, Identifier.of(NAMESPACE, "moving"), false),
                     e.registerBooleanProperty(id, Identifier.of(NAMESPACE, "sneak"), false),
                     e.registerBooleanProperty(id, Identifier.of(NAMESPACE, "swim"), false),
-                    e.registerFloatProperty(id, Identifier.of(NAMESPACE, "lie"), -360f, 360f, 0f)));
+                    e.registerFloatProperty(id, Identifier.of(NAMESPACE, "lie"), -360f, 360f, 0f),
+                    e.registerBooleanProperty(id, Identifier.of(NAMESPACE, "elytra"), false),
+                    e.registerFloatProperty(id, Identifier.of(NAMESPACE, "spread"), 0f, 1f, 0f),
+                    e.registerFloatProperty(id, Identifier.of(NAMESPACE, "flight"), 0f, 1f, 0f)));
         }
         properties = Map.copyOf(made);
         Map<String, Numbers> any = new HashMap<>();
@@ -187,6 +194,9 @@ final class GeyserLink {
         u.update(p.sneak, pose.sneak);
         u.update(p.swim, pose.swim);
         u.update(p.lie, pose.lie);
+        u.update(p.elytra, pose.elytra);
+        u.update(p.spread, pose.spread);
+        u.update(p.flight, pose.flight);
     }
 
     private void write(BatchPropertyUpdater u, Part part) {

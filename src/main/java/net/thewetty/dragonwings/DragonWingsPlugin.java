@@ -51,6 +51,9 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     private static final String WINGS = "wings";
     private static final String TEDDY = "teddy_backpack";
 
+    /** Set on a player by another plugin that gives them different wings, so they never wear two pairs. */
+    private static final String OTHER_WINGS = "rarewings_on";
+
     /** side is 0 for the backpack, +1 or -1 for a wing piece. */
     private record Piece(ItemDisplay display, int side, boolean tip) {}
 
@@ -60,7 +63,14 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         double phase;
         float bodyYaw;
         float swim;
+        float bank;
+        /** How far an elytra is open and how far the body is into a glide, both from 0 to 1. */
+        float spread;
+        float flight;
+        int glideTicks;
+        boolean hiddenFromSelf;
         double lastX;
+        double lastY;
         double lastZ;
 
         Wings(String kind) {
@@ -135,18 +145,23 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     }
 
     private boolean shouldWear(Player p) {
-        return cosmeticOf(p) != null
+        String cosmetic = cosmeticOf(p);
+        return cosmetic != null
                 && !p.isDead()
                 && p.getGameMode() != GameMode.SPECTATOR
                 && !p.hasPotionEffect(PotionEffectType.INVISIBILITY)
                 && p.getPose() != Pose.SLEEPING
-                && !DragonElytra.isElytra(p.getInventory().getChestplate());
+                && !(WINGS.equals(cosmetic) && (wearsElytra(p) || p.hasMetadata(OTHER_WINGS)));
+    }
+
+    private static boolean wearsElytra(Player p) {
+        return DragonElytra.isElytra(p.getInventory().getChestplate());
     }
 
     private void update() {
         tick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            boolean wearer = WINGS.equals(cosmeticOf(p));
+            boolean wearer = WINGS.equals(cosmeticOf(p)) && !p.hasMetadata(OTHER_WINGS);
             if (wearer || tick % 20 == 0) {
                 DragonElytra.refresh(p, wearer);
             }
@@ -168,8 +183,13 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
             for (Piece piece : wings.pieces) {
                 piece.display().setRotation(yaw, 0f);
             }
-            if (tick % STEP_TICKS == 0) {
-                animate(p, wings);
+            boolean gliding = p.isGliding();
+            wings.glideTicks = gliding ? wings.glideTicks + 1 : 0;
+            // In first person a gliding player's back is right in front of the camera.
+            hideFromSelf(p, wings, gliding && getConfig().getBoolean("hide-own-while-gliding", true));
+            // A gliding body tilts quickly, so follow it every tick.
+            if (gliding || tick % STEP_TICKS == 0) {
+                animate(p, wings, gliding ? 1 : STEP_TICKS);
             }
         }
     }
@@ -180,9 +200,17 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
      */
     private static float turnBody(Player p, Wings wings) {
         double dx = p.getX() - wings.lastX;
+        double dy = p.getY() - wings.lastY;
         double dz = p.getZ() - wings.lastZ;
         wings.lastX = p.getX();
+        wings.lastY = p.getY();
         wings.lastZ = p.getZ();
+        // The game opens and folds an elytra by three tenths of the way each tick.
+        boolean gliding = p.isGliding();
+        wings.spread += ((gliding ? WingPose.spread(dx, dy, dz) : 0f) - wings.spread) * 0.3f;
+        wings.flight += ((gliding ? 1f : 0f) - wings.flight) * 0.3f;
+        var look = p.getLocation().getDirection();
+        wings.bank = WingPose.bank(dx, dz, look.getX(), look.getZ());
         float head = p.getYaw();
         if (p.isInsideVehicle()) {
             return wings.bodyYaw = p.getBodyYaw();
@@ -220,6 +248,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         Wings wings = new Wings(cosmeticOf(p));
         wings.bodyYaw = p.getYaw();
         wings.lastX = p.getX();
+        wings.lastY = p.getY();
         wings.lastZ = p.getZ();
         worn.put(p.getUniqueId(), wings);
         if (!WINGS.equals(wings.kind)) {
@@ -231,7 +260,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
                 wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true));
             }
         }
-        animate(p, wings);
+        animate(p, wings, STEP_TICKS);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (packLoaded.contains(viewer.getUniqueId())) {
                 show(viewer, wings);
@@ -264,23 +293,38 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         return stack;
     }
 
-    private void animate(Player p, Wings wings) {
+    private void animate(Player p, Wings wings, int ticks) {
         boolean moving = p.isSprinting() || !p.isOnGround();
         double seconds = Math.max(0.4, getConfig().getDouble(moving ? "flap.moving-seconds" : "flap.idle-seconds", 2.0));
-        wings.phase += 2 * Math.PI * STEP_TICKS / (20.0 * seconds);
+        wings.phase += 2 * Math.PI * ticks / (20.0 * seconds);
         float scale = (float) getConfig().getDouble("scale", 0.65);
         boolean swimPose = p.getPose() == Pose.SWIMMING;
-        wings.swim = Math.clamp(wings.swim + (swimPose ? 0.09f : -0.09f) * STEP_TICKS, 0f, 1f);
+        wings.swim = Math.clamp(wings.swim + (swimPose ? 0.09f : -0.09f) * ticks, 0f, 1f);
         boolean spinning = p.isRiptiding();
-        var lying = WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), swimPose);
+        var lying = wings.glideTicks > 0 ? WingPose.gliding(wings.glideTicks, p.getPitch(), wings.bank)
+                : WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), swimPose);
         float height = (float) p.getHeight();
+        boolean elytra = wearsElytra(p);
         for (Piece piece : wings.pieces) {
             piece.display().setInterpolationDelay(0);
             boolean sneaking = p.getPose() == Pose.SNEAKING;
             piece.display().setTransformationMatrix(!WINGS.equals(wings.kind)
-                    ? WingPose.backpack(sneaking, height, lying)
+                    ? WingPose.backpack(sneaking, height, lying, elytra, wings.spread, wings.flight)
                     : WingPose.matrix(piece.side(), piece.tip(), wings.phase, moving ? 1.0 : 0.45,
                             sneaking, height, lying, scale));
+        }
+    }
+
+    /** Other players still see it. */
+    private void hideFromSelf(Player p, Wings wings, boolean hide) {
+        if (hide == wings.hiddenFromSelf) {
+            return;
+        }
+        wings.hiddenFromSelf = hide;
+        if (hide) {
+            wings.pieces.forEach(piece -> p.hideEntity(this, piece.display()));
+        } else if (packLoaded.contains(p.getUniqueId())) {
+            show(p, wings);
         }
     }
 
@@ -344,7 +388,11 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         UUID id = e.getPlayer().getUniqueId();
         if (e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
             packLoaded.add(id);
-            worn.values().forEach(w -> show(e.getPlayer(), w));
+            worn.forEach((wearer, w) -> {
+                if (!(w.hiddenFromSelf && wearer.equals(id))) {
+                    show(e.getPlayer(), w);
+                }
+            });
         }
     }
 
