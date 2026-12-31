@@ -16,7 +16,10 @@ sections:
       - ""
       - "The fight never breaks blocks, and if you die in it you keep your items and levels."
       - ""
-      - "Everyone who lands a hit on a beaten boss wins a trophy, experience, a book that is better than normal, two special potions and a tiny version of the boss."
+      - "When the boss is beaten, the prizes are shared out:"
+      - "The last hit wins a tiny version of the boss. If you have that one already, it goes to a fighter who doesn't."
+      - "One other fighter wins the book, which is better than normal. It is an even draw between all who did at least 5% of the damage."
+      - "Everyone else who hit the boss gets a special potion. And everybody who hit him gets a trophy, experience and beans."
       - "Your tiny boss follows you for as long as you like. Pick which one here."
     buttons:
       - {label: "Call The BeanBoy", icon: "diamond_pickaxe", tip: "Helps during a boss fight. Normally 15 levels or 150 beans", run: "beanboy {pick:How do you want to pay?}"}

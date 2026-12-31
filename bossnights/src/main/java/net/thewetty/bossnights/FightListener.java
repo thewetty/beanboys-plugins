@@ -1,5 +1,8 @@
 package net.thewetty.bossnights;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -31,6 +34,8 @@ import org.bukkit.event.vehicle.VehicleEnterEvent;
 /** Keeps the fight between the boss and the players, and the world out of it. */
 final class FightListener implements Listener {
     private final BossNightsPlugin plugin;
+    /** Beaten mobs lie about for a second, and one that is thrown onto a field could still trample it. */
+    private final Set<Entity> fallen = Collections.newSetFromMap(new WeakHashMap<>());
 
     FightListener(BossNightsPlugin plugin) {
         this.plugin = plugin;
@@ -42,7 +47,7 @@ final class FightListener implements Listener {
     }
 
     private void block(Entity e, Cancellable event) {
-        if (fightOf(e) != null) {
+        if (fightOf(e) != null || fallen.contains(e)) {
             event.setCancelled(true);
         }
     }
@@ -223,6 +228,7 @@ final class FightListener implements Listener {
         if (fight == null) {
             return;
         }
+        fallen.add(e.getEntity());
         e.getDrops().clear();
         e.setDroppedExp(0);
         if (fight.isBoss(e.getEntity()) && !e.isCancelled()) {

@@ -1,9 +1,12 @@
 package net.thewetty.bossnights;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.logging.Level;
+import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,15 +55,20 @@ final class Companions implements Listener, TabExecutor {
     private final Plugin plugin;
     private final NamespacedKey wonKey;
     private final NamespacedKey shownKey;
+    private final NamespacedKey beatenKey;
     private final Map<UUID, Companion> out = new HashMap<>();
-    /** Won by someone who had just logged out. Handed over when they join again. */
-    private final Map<UUID, Set<Kind>> waiting = new HashMap<>();
+    /** Won by someone who had just logged out. Handed over when they join again, even after a restart. */
+    private final YamlConfiguration waiting;
+    private final File waitingFile;
     private int ticks;
 
     Companions(Plugin plugin) {
         this.plugin = plugin;
         this.wonKey = new NamespacedKey(plugin, "companions");
         this.shownKey = new NamespacedKey(plugin, "companion");
+        this.beatenKey = new NamespacedKey(plugin, "beaten");
+        this.waitingFile = new File(plugin.getDataFolder(), "waiting.yml");
+        this.waiting = YamlConfiguration.loadConfiguration(waitingFile);
     }
 
     static String name(Kind kind) {
@@ -86,15 +94,14 @@ final class Companions implements Listener, TabExecutor {
     void unlock(UUID id, Kind kind) {
         Player p = Bukkit.getPlayer(id);
         if (p == null) {
-            waiting.computeIfAbsent(id, k -> new HashSet<>()).add(kind);
+            later(id, "companions", kind);
             return;
         }
         Set<Kind> won = won(p);
         if (!won.add(kind)) {
             return;
         }
-        p.getPersistentDataContainer().set(wonKey, PersistentDataType.STRING,
-                won.stream().map(Kind::id).collect(Collectors.joining(",")));
+        write(p, wonKey, won);
         if (won.size() == 1) {
             show(p, kind);
         }
@@ -102,8 +109,56 @@ final class Companions implements Listener, TabExecutor {
                 .append(Component.text("Use /bosspet " + kind.id() + " to bring it out, or /bosspet off.", NamedTextColor.GRAY)));
     }
 
+    /** Whether he owns this one, or will when he joins again. */
+    boolean has(UUID id, Kind kind) {
+        Player p = Bukkit.getPlayer(id);
+        return p != null ? won(p).contains(kind) : waiting.getStringList(id + ".companions").contains(kind.id());
+    }
+
+    /** Remembers that he helped to beat this boss, whatever he won. Other plugins read this list. */
+    void beaten(UUID id, Kind kind) {
+        Player p = Bukkit.getPlayer(id);
+        if (p == null) {
+            later(id, "beaten", kind);
+            return;
+        }
+        Set<Kind> all = beaten(p);
+        all.add(kind);
+        write(p, beatenKey, all);
+    }
+
+    /** Before version 1.3.0 everyone who helped got the companion, so those count. */
+    private Set<Kind> beaten(Player p) {
+        String list = p.getPersistentDataContainer().get(beatenKey, PersistentDataType.STRING);
+        return list == null ? won(p) : read(list);
+    }
+
+    private static void write(Player p, NamespacedKey key, Set<Kind> kinds) {
+        p.getPersistentDataContainer().set(key, PersistentDataType.STRING, kinds.stream().map(Kind::id).collect(Collectors.joining(",")));
+    }
+
+    private void later(UUID id, String what, Kind kind) {
+        List<String> list = new ArrayList<>(waiting.getStringList(id + "." + what));
+        if (!list.contains(kind.id())) {
+            list.add(kind.id());
+        }
+        waiting.set(id + "." + what, list);
+        saveWaiting();
+    }
+
+    private void saveWaiting() {
+        try {
+            waiting.save(waitingFile);
+        } catch (IOException ex) {
+            plugin.getLogger().log(Level.WARNING, "Could not save waiting.yml", ex);
+        }
+    }
+
     private Set<Kind> won(Player p) {
-        String list = p.getPersistentDataContainer().getOrDefault(wonKey, PersistentDataType.STRING, "");
+        return read(p.getPersistentDataContainer().getOrDefault(wonKey, PersistentDataType.STRING, ""));
+    }
+
+    private static Set<Kind> read(String list) {
         return Arrays.stream(list.split(",")).map(Kind::of).filter(k -> k != null).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
@@ -135,9 +190,9 @@ final class Companions implements Listener, TabExecutor {
             show(p, kind);
             p.sendMessage(Component.text(name(kind) + " is with you now.", NamedTextColor.AQUA));
         } else if (kind != null) {
-            p.sendMessage(Component.text("Beat " + kind.title + " first to win " + name(kind) + ".", NamedTextColor.GRAY));
+            p.sendMessage(Component.text("Land the last hit on " + kind.title + " to win " + name(kind) + ".", NamedTextColor.GRAY));
         } else if (won.isEmpty()) {
-            p.sendMessage(Component.text("You don't have any yet. Help beat a boss to win one.", NamedTextColor.GRAY));
+            p.sendMessage(Component.text("You don't have any yet. Land the last hit on a boss to win one.", NamedTextColor.GRAY));
         } else {
             p.sendMessage(Component.text("Yours: " + won.stream().map(Kind::id).collect(Collectors.joining(", "))
                     + ". Use /bosspet <name> or /bosspet off.", NamedTextColor.AQUA));
@@ -157,9 +212,23 @@ final class Companions implements Listener, TabExecutor {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
-        Set<Kind> late = waiting.remove(e.getPlayer().getUniqueId());
-        if (late != null) {
-            late.forEach(k -> unlock(e.getPlayer().getUniqueId(), k));
+        Player p = e.getPlayer();
+        UUID id = p.getUniqueId();
+        // Written before anything waiting is handed over, so that both lists start out right.
+        write(p, beatenKey, beaten(p));
+        if (waiting.contains(id.toString())) {
+            for (String k : waiting.getStringList(id + ".beaten")) {
+                if (Kind.of(k) != null) {
+                    beaten(id, Kind.of(k));
+                }
+            }
+            for (String k : waiting.getStringList(id + ".companions")) {
+                if (Kind.of(k) != null) {
+                    unlock(id, Kind.of(k));
+                }
+            }
+            waiting.set(id.toString(), null);
+            saveWaiting();
         }
     }
 

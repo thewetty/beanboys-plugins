@@ -74,11 +74,16 @@ keep-items-on-death: true
 # Players inside see a dusk sky. World time does not change.
 dusk-sky: true
 
-# Each fighter gets a trophy and this much experience.
+# Everyone who hit the boss gets a trophy and this much experience.
 reward:
   experience: 500
-  # Also a book one enchantment level above the normal limit, and two extra strong potions.
+  # Also a book one enchantment level above the normal limit, and extra strong potions.
   special-loot: true
+  # The prizes are shared out: the last hit wins the tiny boss, one other fighter wins the only book, and everyone else gets a potion.
+  # Whoever has the tiny boss already leaves it to a fighter who doesn't. false gives everyone a book, two potions and the tiny boss.
+  split: true
+  # The book is an even draw between all who did at least this share of the damage: 0.05 = 5%.
+  book-needs-share: 0.05
   # Paid to every fighter through the BeanBank plugin. Without that plugin, or at 0, nothing is paid.
   money:
     shadow: 250
@@ -94,7 +99,7 @@ reward:
     conductor: 250
     clank: 250
 
-# Everyone who helps beat a boss wins a tiny version of him that follows them around (/bosspet).
+# The last hit on a boss wins a tiny version of him that follows you around (/bosspet).
 # false hides them all. Nobody loses the ones they won.
 companions: true
 

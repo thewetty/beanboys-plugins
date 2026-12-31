@@ -1,6 +1,5 @@
 package net.thewetty.bossnights;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -24,14 +23,10 @@ import org.bukkit.potion.PotionEffectType;
 final class Loot implements Listener {
     private static final int MINUTE = 20 * 60;
 
-    /** One of the boss's two books, and two of his potions. */
-    static List<ItemStack> roll(Kind kind) {
+    /** One of the boss's two books. */
+    static ItemStack book(Kind kind) {
         List<Enchantment> books = books(kind);
-        List<ItemStack> loot = new ArrayList<>();
-        loot.add(book(kind, books.get(ThreadLocalRandom.current().nextInt(books.size()))));
-        loot.add(potion(kind));
-        loot.add(potion(kind));
-        return loot;
+        return book(kind, books.get(ThreadLocalRandom.current().nextInt(books.size())));
     }
 
     static List<Enchantment> books(Kind kind) {
@@ -92,7 +87,7 @@ final class Loot implements Listener {
         };
     }
 
-    private static ItemStack potion(Kind kind) {
+    static ItemStack potion(Kind kind) {
         ItemStack s = new ItemStack(Material.POTION);
         s.editMeta(PotionMeta.class, m -> {
             m.displayName(plain(potionName(kind), NamedTextColor.GOLD));

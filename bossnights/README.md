@@ -1,4 +1,4 @@
-# BossNights 1.2.0
+# BossNights 1.3.0
 
 Group boss fights for Paper 26.3 that never damage the world. No resource pack and no other plugin needed.
 
@@ -51,11 +51,30 @@ anything players built or lived near, and away from water. The boss waits for 2 
 home if nobody comes within 15 minutes. With fewer than 2 players online it is skipped, and that boss keeps its turn.
 Everything is under `schedule` in config.yml. An older config.yml gets these settings and the new bosses by itself. Settings missing from it use the values in this version.
 
-Other plugins can read where the boss is with `BossNightsPlugin.bossOnMap()`.
+## For other plugins
+
+- `BossNightsPlugin.bossOnMap()`: where the boss is.
+- `net.thewetty.bossnights.BossBeatenEvent`: called after a win, with `getBoss()`, `getFighters()` and `getLastHitter()`.
+- The text `bossnights:beaten` in a player's persistent data: the ids of every boss the player helped to beat, with commas between them.
+  `bossnights:companions` holds only the companions they own.
 
 If the BeanBank plugin is installed, every fighter is also paid (amounts in config.yml).
 
-Every fighter who lands a hit gets a trophy, 500 experience, one of two books, 2 potions, and the boss's companion for good.
+## Prizes
+
+The prizes of a boss are shared out, and the chat says who won the big ones:
+
+| Prize | Who gets it |
+|---|---|
+| The companion, for good | Whoever lands the last hit. If they own it already, it goes to a random fighter who doesn't |
+| The book, one per boss | An even draw between the other fighters who did at least 5% of the damage |
+| 1 potion | Everyone else who hit the boss |
+| Trophy, 500 experience, BeanBank money | Everyone who hit the boss |
+
+Nobody wins both the book and the companion unless no one else qualifies, for example in a fight alone. If the last hitter gave the
+companion away, they are in the draw for the book. What a fighter who logged out wins is left where the boss fell.
+`reward.split: false` in config.yml gives everyone a book, 2 potions and the companion, as before version 1.3.0.
+`reward.book-needs-share` sets the 5%.
 
 | Boss | Books | Potion | Companion |
 |---|---|---|---|

@@ -68,6 +68,7 @@ final class BossFight {
     final Set<UUID> audience = new HashSet<>();
     final Map<UUID, Double> damageBy = new HashMap<>();
     final Map<UUID, String> names = new HashMap<>();
+    private UUID lastHitter;
     final List<Mob> guards = new ArrayList<>();
     final List<Mob> acolytes = new ArrayList<>();
     /** Running attack effects. Each gets its age in ticks and returns false when finished. */
@@ -1577,6 +1578,7 @@ final class BossFight {
     void recordHit(Player p, double damage) {
         damageBy.merge(p.getUniqueId(), damage, Double::sum);
         names.put(p.getUniqueId(), p.getName());
+        lastHitter = p.getUniqueId();
     }
 
     // ---- endings -------------------------------------------------------
@@ -1616,15 +1618,51 @@ final class BossFight {
                 .map(e -> names.get(e.getKey()) + " (" + Math.round(100 * e.getValue() / total) + "%)").collect(Collectors.joining(", "));
         Bukkit.broadcast(line.append(Component.text(list + "!", NamedTextColor.GOLD).decoration(TextDecoration.BOLD, false)));
         String date = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.US));
+        boolean special = config.getBoolean("reward.special-loot", true);
+        boolean split = config.getBoolean("reward.split", true);
+        Companions companions = plugin.companions();
+        Spoils spoils = Spoils.split(damageBy, lastHitter, id -> Bukkit.getPlayer(id) != null, id -> companions.has(id, kind),
+                Math.clamp(config.getDouble("reward.book-needs-share", 0.05), 0, 1), ThreadLocalRandom.current());
         for (UUID id : ranked.keySet()) {
             List<ItemStack> prizes = new ArrayList<>(List.of(Trophy.of(kind, date, names.get(id), heroes)));
-            if (config.getBoolean("reward.special-loot", true)) {
-                prizes.addAll(Loot.roll(kind));
+            boolean book = special && (!split || id.equals(spoils.book()));
+            boolean pet = !split || id.equals(spoils.pet());
+            int potions = !special ? 0 : !split ? 2 : book || pet ? 0 : 1;
+            if (book) {
+                prizes.add(Loot.book(kind));
             }
-            reward(Bukkit.getPlayer(id), at, prizes);
-            plugin.companions().unlock(id, kind);
+            for (int i = 0; i < potions; i++) {
+                prizes.add(Loot.potion(kind));
+            }
+            reward(Bukkit.getPlayer(id), at, prizes, book, potions);
+            companions.beaten(id, kind);
+            if (pet) {
+                companions.unlock(id, kind);
+            }
             pay(id);
         }
+        if (split) {
+            shareOut(spoils, special);
+        }
+        try {
+            new BossBeatenEvent(kind.id(), ranked.keySet(), lastHitter).callEvent();
+        } catch (RuntimeException ex) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Another plugin had trouble with the win over " + kind.title, ex);
+        }
+    }
+
+    /** Tells everyone who won what, so that nobody has to wonder. */
+    private void shareOut(Spoils spoils, boolean special) {
+        String last = names.get(lastHitter);
+        Component line = Component.text("Last hit: " + last + ".", NamedTextColor.WHITE);
+        if (spoils.pet() != null) {
+            line = line.append(Component.text(lastHitter.equals(spoils.pet()) ? " " + last + " wins " + Companions.name(kind) + "!"
+                    : " " + last + " has " + Companions.name(kind) + " already, so " + names.get(spoils.pet()) + " wins one!", NamedTextColor.AQUA));
+        }
+        if (special) {
+            line = line.append(Component.text(" The book goes to " + names.get(spoils.book()) + ".", NamedTextColor.LIGHT_PURPLE));
+        }
+        Bukkit.broadcast(line);
     }
 
     private void leaveHelper() {
@@ -1674,7 +1712,7 @@ final class BossFight {
         }
     }
 
-    void reward(Player p, Location at, List<ItemStack> prizes) {
+    void reward(Player p, Location at, List<ItemStack> prizes, boolean book, int potions) {
         if (p == null) {
             // Logged out at the last moment: leave it where the boss fell.
             prizes.forEach(prize -> dropFor(null, at, prize));
@@ -1687,9 +1725,11 @@ final class BossFight {
         }
         p.getInventory().addItem(prizes.toArray(ItemStack[]::new)).values().forEach(left -> dropFor(p, p.getLocation(), left));
         p.sendMessage(Component.text("You received a trophy: " + Trophy.name(kind) + ".", NamedTextColor.GOLD));
-        if (prizes.size() > 1) {
-            p.sendMessage(Component.text("Special loot: an enchantment book one level above the normal limit, and 2 potions of "
-                    + Loot.potionName(kind) + ".", NamedTextColor.LIGHT_PURPLE));
+        if (book) {
+            p.sendMessage(Component.text("You won the book! Its enchantment is one level above the normal limit.", NamedTextColor.LIGHT_PURPLE));
+        }
+        if (potions > 0) {
+            p.sendMessage(Component.text("You also got " + (potions == 1 ? "a potion" : potions + " potions") + ": " + Loot.potionName(kind) + ".", NamedTextColor.LIGHT_PURPLE));
         }
     }
 
