@@ -68,6 +68,7 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
     private final Deque<OfflinePlayer> unread = new ArrayDeque<>();
     private final Set<UUID> skinAsked = new HashSet<>();
     private File dataFile;
+    private Hall hall;
     private boolean dirty;
     private boolean ready;
     private long ticks;
@@ -76,6 +77,7 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         dataFile = new File(getDataFolder(), "data.yml");
+        hall = new Hall(getDataFolder());
         loadData();
         loadTrophies();
         getServer().getPluginManager().registerEvents(this, this);
@@ -404,7 +406,8 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
                 loadTrophies();
                 say(sender, "Reloaded " + trophies.size() + " trophies.");
             }
-            default -> say(sender, "Use: trophies place, remove, list or reload");
+            case "hall" -> hall(sender, String.join(" ", args).toLowerCase(Locale.ROOT));
+            default -> say(sender, "Use: trophies place, remove, list, reload or hall");
         }
         return true;
     }
@@ -414,11 +417,76 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
         if (!sender.hasPermission("trophyhall.admin")) {
             return List.of();
         }
-        Stream<String> options = args.length == 1 ? Stream.of("place", "remove", "list", "reload")
+        Stream<String> options = args.length == 1 ? Stream.of("place", "remove", "list", "reload", "hall")
                 : args.length == 2 && args[0].equalsIgnoreCase("place") ? new TreeSet<>(trophies.keySet()).stream()
+                : args[0].equalsIgnoreCase("hall")
+                ? (args.length == 2 ? Stream.of("build", "undo") : args.length == 3 ? Stream.of("confirm") : Stream.of())
                 : Bukkit.getOnlinePlayers().stream().map(Player::getName);
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.filter(o -> o.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
+    }
+
+    /** A square of this side around 1518, -2030 holds the hall, its garden and its cherry tree. */
+    private static final int HALL_LAND = 29;
+
+    /** The hall on the hill north of the spawn bridge: build it with its trophies and protection, or take it away again. */
+    private void hall(CommandSender sender, String typed) {
+        try {
+            if (typed.equals("hall build confirm")) {
+                if (!(sender instanceof Player p)) {
+                    say(sender, "Type this in the game, so that you can see it happen.");
+                    return;
+                }
+                String no = hall.build();
+                if (no != null) {
+                    say(sender, no);
+                    return;
+                }
+                for (Hall.Spot s : Hall.SPOTS) {
+                    if (trophies.containsKey(s.trophy())) {
+                        stands.add(new Stand(s.trophy(), Hall.WORLD, Hall.X + s.dx() + 0.5, Hall.FLOOR,
+                                Hall.Z + s.dz() + 0.5, s.yaw()));
+                    }
+                }
+                dirty = true;
+                saveData();
+                if (ready) {
+                    refresh();
+                }
+                p.teleport(new Location(Hall.world(), Hall.X + 3.5, Hall.FLOOR, Hall.Z + 1.5, 135, 0));
+                say(p, "The trophy hall is up, with its trophies.");
+                // BeanBank protects the square around the player and says so in chat.
+                if (getServer().getPluginManager().isPluginEnabled("BeanBank")) {
+                    p.performCommand("land server " + HALL_LAND + " Trophy Hall");
+                } else {
+                    say(p, "It is NOT protected, because BeanBank is not running.");
+                }
+            } else if (typed.equals("hall undo confirm")) {
+                if (!hall.built()) {
+                    say(sender, "The hall is not there.");
+                    return;
+                }
+                Location middle = new Location(Hall.world(), Hall.X + 0.5, Hall.FLOOR, Hall.Z + 0.5);
+                stands.removeIf(s -> {
+                    boolean inside = s.world.equals(Hall.WORLD) && s.base().distanceSquared(middle) < 49;
+                    if (inside) {
+                        s.despawn();
+                    }
+                    return inside;
+                });
+                dirty = true;
+                saveData();
+                say(sender, "Put back " + hall.undo() + " blocks. To free the land as well, stand there and type /land remove.");
+            } else {
+                say(sender, hall.built() ? "The trophy hall stands at " + Hall.X + " " + Hall.FLOOR + " " + Hall.Z
+                        + ". To take it away and put the land back: /trophies hall undo confirm"
+                        : "The trophy hall goes on the hill north of the spawn bridge, at " + Hall.X + " " + Hall.FLOOR + " " + Hall.Z
+                        + ". To build it: /trophies hall build confirm");
+            }
+        } catch (IOException e) {
+            getLogger().log(Level.SEVERE, "Trophy hall", e);
+            say(sender, "That went wrong, see the console: " + e.getMessage());
+        }
     }
 
     private static void say(CommandSender to, String text) {
