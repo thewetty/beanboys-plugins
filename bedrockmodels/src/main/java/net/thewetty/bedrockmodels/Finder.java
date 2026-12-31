@@ -15,7 +15,14 @@ final class Finder {
     /** The BeanBoy, who comes to help. */
     static final String HELPER = "bossnights_helper";
 
+    /** The pairs players earn, from RareWings. */
+    static final String RARE = "rare_";
+
     private Finder() {}
+
+    static boolean isWings(String cosmetic) {
+        return cosmetic.equals("wings") || cosmetic.startsWith(RARE);
+    }
 
     /** The model name of a wing or backpack, or null. All four wing pieces are one model here. */
     static String cosmetic(ItemDisplay d) {
@@ -25,6 +32,9 @@ final class Finder {
             return null;
         }
         NamespacedKey key = meta.getItemModel();
+        if (key.getNamespace().equals("rarewings")) {
+            return RARE + key.getKey().replaceFirst("_.*", "");
+        }
         if (!key.getNamespace().equals("dragonwings")) {
             return null;
         }

@@ -53,6 +53,14 @@ mini mini_shadow_white black_concrete=3,lime_wool=1,white_wool=10
 mini mini_shadow_brown black_concrete=3,brown_wool=9,lime_wool=1,white_wool=1
 mini mini_shadow_light_gray black_concrete=3,light_gray_wool=9,lime_wool=1,white_wool=1
 worn wings
+worn rare_dragon
+worn rare_dragon_wide
+worn rare_amethyst
+worn rare_amethyst_wide
+worn rare_void
+worn rare_void_wide
+worn rare_starfall
+worn rare_starfall_wide
 worn beer_cooler
 worn rupert_backpack
 worn teddy_backpack

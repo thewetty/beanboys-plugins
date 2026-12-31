@@ -1,0 +1,32 @@
+# RareWings: cosmetic wings that players earn. They never give flight, armour or speed.
+# "wings reload" applies changes. Nobody loses wings they already have when a number goes up.
+
+# What each pair takes. The pairs are earned in this order.
+#   every-boss    every boss in the list below, beaten at least once
+#   boss-wins     boss fights won in total. The same boss counts again
+#   quests        community quests the player really helped finish
+#   elytra-km     distance flown with an elytra, from the game's own statistics
+tiers:
+  dragon:   {every-boss: true, boss-wins: 0,  quests: 2,  elytra-km: 0}
+  amethyst: {every-boss: true, boss-wins: 15, quests: 4,  elytra-km: 0}
+  void:     {every-boss: true, boss-wins: 22, quests: 7,  elytra-km: 100}
+  starfall: {every-boss: true, boss-wins: 35, quests: 12, elytra-km: 250}
+
+# The bosses that count for "every-boss", by their /bossnight names.
+bosses: [shadow, jasper, jimmy, suckalot, hollow, beanis, mullet, giga, conductor, clank]
+
+# How much of a community quest somebody must do for it to count, in percent of the goal.
+quest-share-percent: 1.0
+
+# How far away the particle trails are drawn, in blocks. 0 turns them off for everyone.
+effects-range: 48
+
+# The resource pack with the wings. Leave url empty to send nothing.
+resource-pack:
+  url: "@PACK_URL@"
+  sha1: "@PACK_SHA1@"
+  prompt: "Accept to see the rare wings on this server."
+
+flap:
+  idle-seconds: 3.0
+  moving-seconds: 1.2

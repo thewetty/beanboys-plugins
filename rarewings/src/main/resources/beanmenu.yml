@@ -1,0 +1,27 @@
+# The Rare wings page of the server menu (BeanMenu). Without that plugin this file does nothing.
+sections:
+  wings:
+    order: 25
+    plugin: RareWings
+    name: Rare wings
+    icon: elytra
+    tip: Earn them from bosses and weekly quests
+    live: wings
+    guide:
+      - "Beat every boss and help finish weekly quests, and you earn a pair of Ender Dragon wings. Very few players will ever have them."
+      - ""
+      - "After that they get better: Amethyst Wings that glow, Void Wings that leave a trail, and at the very top the Starfall Wings."
+      - ""
+      - "Bosses you beat before count too. A weekly quest counts when you did a fair share of it."
+      - ""
+      - "They are only for show. With an elytra on, the elytra takes the colours of your wings."
+    buttons:
+      - {label: "Wear a pair", icon: "elytra", tip: "Pick one you have earned", run: "wings wear {pick!off:Which wings?}"}
+      - {label: "Take them off", icon: "feather", show: "wings off"}
+      - {label: "Trails on or off", icon: "blaze_powder", tip: "Only changes what you see", show: "wings effects"}
+    tools-permission: rarewings.admin
+    tools:
+      - {label: "Try a pair on", icon: "ender_eye", tip: "You wear them for a minute", run: "wings try {pick:Which wings?}"}
+      - {label: "Give wings", icon: "dragon_breath", show: "wings give {pick:Which wings?} {player}", confirm: "They get these wings, and the ones before them, for good."}
+      - {label: "Take wings away", icon: "barrier blocks/barrier", show: "wings take {player}", confirm: "They lose all their earned wings."}
+      - {label: "Reload settings", icon: "comparator", show: "wings reload"}

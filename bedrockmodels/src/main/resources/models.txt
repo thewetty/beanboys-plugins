@@ -2,6 +2,14 @@ beer_cooler
 rupert_backpack
 teddy_backpack
 wings
+rare_dragon
+rare_dragon_wide
+rare_amethyst
+rare_amethyst_wide
+rare_void
+rare_void_wide
+rare_starfall
+rare_starfall_wide
 suckalot
 hollow_king
 beanis

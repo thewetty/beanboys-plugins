@@ -1,4 +1,4 @@
-"""Builds the Bedrock resource pack. Usage: build_pack.py <DragonWings java pack folder> <out folder> <out zip>
+"""Builds the Bedrock resource pack. Usage: build_pack.py <DragonWings java pack folder> <out folder> <out zip> <RareWings java pack folder>
 
 No Mojang artwork is copied: the wings and the item pictures name the game's own textures, and the block
 textures are drawn here."""
@@ -7,7 +7,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bedrock import *
 import numpy as np
-java, out, zip_path = sys.argv[1:4]
+java, out, zip_path, rare = sys.argv[1:5]
 shutil.rmtree(out, ignore_errors=True)
 VERSION = [1, 0, 0]
 def put(path, data):
@@ -74,7 +74,7 @@ def controller(name, glow=False, geometry="default", texture="default"):
     if glow: c["ignore_lighting"] = True
     return {f"controller.render.beanboys.{name}": c}
 CONTROLLERS = {**controller("lit"), **controller("glow", True, "glow"), **controller("bright", True)}
-def entity(name, bones, texture, size, bounds, glow=None, animation=None, init=None, pre=None, material="entity_alphatest", render=None):
+def entity(name, bones, texture, size, bounds, glow=None, animation=None, init=None, pre=None, material="entity_alphatest", render=None, glow_texture=None, glow_render="glow"):
     """glow: the same bones holding only the parts that shine in the dark."""
     ENTITIES.append(name)
     geo = {"default": f"geometry.beanboys.{name}"}
@@ -82,8 +82,8 @@ def entity(name, bones, texture, size, bounds, glow=None, animation=None, init=N
     controllers = [f"controller.render.beanboys.{render or 'lit'}"]
     if glow:
         put(f'models/entity/beanboys/{name}_glow.geo.json', geometry(name + "_glow", glow, size, bounds))
-        geo["glow"] = f"geometry.beanboys.{name}_glow"; controllers.append("controller.render.beanboys.glow")
-    d = {"identifier": f"beanboys:{name}", "materials": {"default": material}, "textures": {"default": texture}, "geometry": geo, "render_controllers": controllers}
+        geo["glow"] = f"geometry.beanboys.{name}_glow"; controllers.append(f"controller.render.beanboys.{glow_render}")
+    d = {"identifier": f"beanboys:{name}", "materials": {"default": material}, "textures": {"default": texture, **({"glow": glow_texture} if glow_texture else {})}, "geometry": geo, "render_controllers": controllers}
     scripts = {}
     if init: scripts["initialize"] = init
     if pre: scripts["pre_animation"] = pre
@@ -127,27 +127,46 @@ for name in BACKPACKS:
     lit, glow = split(frame((0, NECK, 0)) + [(dict(name="pack", parent="torso", pivot=(0, NECK, 0)), cubes)])
     entity(name, lit, f"textures/beanboys/{name}", im.size, (4, 4), glow, carried())
 
-SCALE = 0.65; HINGE = (1.25 * 16, 0.17 * 16)
-bones = frame((0, HINGE[0], HINGE[1]))
-flap = worn(4, 2.4, 25)
-for side, word in ((1, "right"), (-1, "left")):
-    at = (side * 1.6, *HINGE); end = (at[0] + side * 24 * SCALE, *HINGE)
-    def piece(kind, pivot):
-        cs = java_elements(load(f"wing_{kind}_{word}")["elements"], 256, SCALE)
-        for c, _ in cs:
-            c["origin"] = [n(c["origin"][0] - pivot[0]), n(c["origin"][1] + pivot[1]), n(c["origin"][2] + pivot[2])]
-        return cs
-    bones += [(dict(name=f"sweep_{word}", parent="torso", pivot=at), []), (dict(name=f"lift_{word}", parent=f"sweep_{word}", pivot=at), piece("inner", at)),
-              (dict(name=f"tip_sweep_{word}", parent=f"lift_{word}", pivot=end), []), (dict(name=f"tip_lift_{word}", parent=f"tip_sweep_{word}", pivot=end), piece("tip", end))]
-    # Turns about y are written with the opposite sign.
-    flap[f"sweep_{word}"] = {"rotation": [0, f"{side} * (28 + 22 * v.flap)", 0]}
-    flap[f"lift_{word}"] = {"rotation": [0, 0, f"{side} * (32 + 6 * v.flap)"]}
-    flap[f"tip_sweep_{word}"] = {"rotation": [0, f"{side} * (10 + 18 * v.tip_flap)", 0]}
-    flap[f"tip_lift_{word}"] = {"rotation": [0, 0, f"{-side} * (48 - 6 * v.tip_flap)"]}
-entity("wings", split(bones)[0], "textures/entity/dragon/dragon", (256, 256), (7, 6), animation=flap,
-       init=["v.beat = 0;", "v.flap = 0;", "v.tip_flap = 0;"],
-       pre=[f"v.beat = math.mod(v.beat + q.delta_time * ({q('moving')} ? 300 : 120), 360);", f"v.strength = {q('moving')} ? 1 : 0.45;",
-            "v.flap = math.sin(v.beat) * v.strength;", "v.tip_flap = math.sin(v.beat - 51.6) * v.strength;"])
+HINGE = (1.25 * 16, 0.17 * 16)
+def wings(name, folder, model, scale, texture, size, apart=1.6, down=4, back=2.4, bend=25, **more):
+    """A pair that flaps by itself, from the four Java pieces. apart: from the spine to each hinge, in pixels."""
+    pivot = (0, *HINGE) if bend > 0 else (0, NECK, 0)
+    bones = frame(pivot); flap = worn(down, back, bend)
+    for side, word in ((1, "right"), (-1, "left")):
+        at = (side * apart, *HINGE); end = (at[0] + side * 24 * scale, *HINGE)
+        def piece(kind, pivot):
+            cs = java_elements(json.load(open(os.path.join(folder, f'{model.format(kind=kind, side=word)}.json')))["elements"], size, scale)
+            for c, _ in cs:
+                for k in ("origin", "pivot"):
+                    if k in c: c[k] = [n(c[k][0] - pivot[0]), n(c[k][1] + pivot[1]), n(c[k][2] + pivot[2])]
+            return cs
+        bones += [(dict(name=f"sweep_{word}", parent="torso", pivot=at), []), (dict(name=f"lift_{word}", parent=f"sweep_{word}", pivot=at), piece("inner", at)),
+                  (dict(name=f"tip_sweep_{word}", parent=f"lift_{word}", pivot=end), []), (dict(name=f"tip_lift_{word}", parent=f"tip_sweep_{word}", pivot=end), piece("tip", end))]
+        # Turns about y are written with the opposite sign.
+        flap[f"sweep_{word}"] = {"rotation": [0, f"{side} * (28 + 22 * v.flap)", 0]}
+        flap[f"lift_{word}"] = {"rotation": [0, 0, f"{side} * (32 + 6 * v.flap)"]}
+        flap[f"tip_sweep_{word}"] = {"rotation": [0, f"{side} * (10 + 18 * v.tip_flap)", 0]}
+        flap[f"tip_lift_{word}"] = {"rotation": [0, 0, f"{-side} * (48 - 6 * v.tip_flap)"]}
+    lit, glow = split(bones)
+    entity(name, lit, texture, size, (7, 6), glow, animation=flap, init=["v.beat = 0;", "v.flap = 0;", "v.tip_flap = 0;"],
+           pre=[f"v.beat = math.mod(v.beat + q.delta_time * ({q('moving')} ? 300 : 120), 360);", f"v.strength = {q('moving')} ? 1 : 0.45;",
+                "v.flap = math.sin(v.beat) * v.strength;", "v.tip_flap = math.sin(v.beat - 51.6) * v.strength;"], **more)
+DRAGON = "textures/entity/dragon/dragon"
+wings("wings", os.path.join(java, 'assets/dragonwings/models/item'), 'wing_{kind}_{side}', 0.65, DRAGON, (256, 256))
+# The pairs from RareWings, once at the spine and once further apart ("_wide") for somebody with a backpack.
+RARE = []; RARE_SNEAK = (3.296, 0, -28.6)          # they lean with the back, like a backpack
+for tier, scale in (("dragon", .65), ("amethyst", .67), ("void", .71), ("starfall", .75)):
+    size, texture, more = (256, 256), DRAGON, {}
+    if tier != "dragon":
+        art = os.path.join(rare, f'assets/rarewings/textures/item/{tier}'); base, shine = (Image.open(art + e).convert('RGBA') for e in (".png", "_glow.png"))
+        size = base.size; frames = shine.height // base.height; seconds = json.load(open(art + "_glow.png.mcmeta"))["animation"]["frametime"] / 20
+        texture = f"textures/beanboys/{tier}_wings"; image(texture + ".png", base); image(texture + "_glow.png", shine)
+        CONTROLLERS.update({f"controller.render.beanboys.{tier}_glow": {"geometry": "Geometry.glow", "materials": [{"*": "Material.default"}], "textures": ["Texture.glow"], "ignore_lighting": True,
+            "uv_anim": {"offset": [0.0, f"math.mod(math.floor(q.life_time / {n(seconds)}), {frames}) / {frames}"], "scale": [1.0, f"1 / {frames}"]}}})
+        more = dict(glow_texture=texture + "_glow", glow_render=f"{tier}_glow")
+    for wide in ("", "_wide"):
+        RARE.append(f"rare_{tier}{wide}")
+        wings(RARE[-1], os.path.join(rare, 'assets/rarewings/models/item'), tier + '_{kind}_{side}', scale, texture, size, 5.76 if wide else 1.6, *RARE_SNEAK, **more)
 
 # ---- the bosses' block displays, as in BossLook.java ------------------------
 def shape(block, m, glow=False): return (matrix_cube(FLIP @ m, uv(block)), glow)
@@ -391,6 +410,6 @@ put('manifest.json', {"format_version": 2, "header": {"name": "BeanBoys models",
 image('pack_icon.png', Image.open(os.path.join(java, 'assets/dragonwings/textures/item/rupert_backpack.png')).convert('RGBA').crop((0, 64, 24, 80)).resize((96, 64), 0))
 zipped(zip_path)
 open(os.path.join(os.path.dirname(zip_path), 'models.txt'), 'w').write("\n".join(ENTITIES) + "\n")
-open(os.path.join(os.path.dirname(zip_path), 'looks.txt'), 'w').write("\n".join(KNOWN + ["worn " + x for x in ["wings"] + BACKPACKS]) + "\n")
+open(os.path.join(os.path.dirname(zip_path), 'looks.txt'), 'w').write("\n".join(KNOWN + ["worn " + x for x in ["wings"] + RARE + BACKPACKS]) + "\n")
 open(os.path.join(os.path.dirname(zip_path), 'pictures.txt'), 'w').write("\n".join(PICTURES_OF) + "\n")
 print(len(ENTITIES), "models, version", VERSION, os.path.getsize(zip_path), "bytes")

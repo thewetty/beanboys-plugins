@@ -60,11 +60,11 @@ def matrix_cube(m, uv):
     return cube(t * 16, (t + s) * 16, {f: uv for f in SIDES}, t * 16, euler(r))
 
 def java_elements(elements, px, scale=1.0, up=0.0):
-    """Java model boxes drawn around 8,8,8. px: width of the texture. up: pixels to lift by, after scaling."""
-    out = []
+    """Java model boxes drawn around 8,8,8. px: width and height of the texture, or one number for both. up: pixels to lift by, after scaling."""
+    out = []; px = px if isinstance(px, tuple) else (px, px)
     def place(p): return [(p[i] - 8) * scale + (up if i == 1 else 0) for i in range(3)]
     for e in elements:
-        faces = {f: tuple(v * px / 16 for v in d["uv"]) for f, d in e["faces"].items()}
+        faces = {f: tuple(v * px[i % 2] / 16 for i, v in enumerate(d["uv"])) for f, d in e["faces"].items()}
         origin = rot = None
         if "rotation" in e:
             r = e["rotation"]; origin = place(r["origin"])

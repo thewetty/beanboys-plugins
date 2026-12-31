@@ -1,0 +1,14 @@
+name: RareWings
+version: 1.0.0
+main: net.thewetty.rarewings.RareWingsPlugin
+api-version: '26.3'
+description: Cosmetic wings that players earn from boss nights and community quests
+softdepend: [BossNights, CommunityQuests, DragonWings]
+commands:
+  wings:
+    description: Your rare wings, and how to earn the next pair
+    usage: /wings [wear <wings>|off|effects]
+permissions:
+  rarewings.admin:
+    description: Give, take and try on wings
+    default: op

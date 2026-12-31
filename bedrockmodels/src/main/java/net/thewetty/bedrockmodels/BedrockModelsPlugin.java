@@ -73,6 +73,8 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
 
     private static final class Worn {
         UUID display;
+        /** What the display is, and the model that stands for it. */
+        String looksLike;
         String model;
         Stand stand;
         float swim;
@@ -104,6 +106,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
     private final Map<String, Integer> pictures = new HashMap<>();
     private final List<Boss> bosses = new ArrayList<>();
     private final Map<UUID, Worn> worn = new HashMap<>();
+    private final Map<UUID, Worn> wornWings = new HashMap<>();
     private final List<Stand> samples = new ArrayList<>();
     private final Map<UUID, String> days = new HashMap<>();
     private final Set<UUID> seen = new java.util.HashSet<>();
@@ -151,6 +154,8 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         });
         worn.values().forEach(w -> drop(w.stand));
         worn.clear();
+        wornWings.values().forEach(w -> drop(w.stand));
+        wornWings.clear();
         samples.forEach(this::drop);
         samples.clear();
     }
@@ -234,6 +239,7 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
             all.add(b.shield);
         });
         worn.values().forEach(w -> all.add(w.stand));
+        wornWings.values().forEach(w -> all.add(w.stand));
         all.removeIf(java.util.Objects::isNull);
         return all;
     }
@@ -407,21 +413,43 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
 
     // ---- wings and backpacks ----------------------------------------------------
 
+    /** A player can wear a backpack and a pair of wings at the same time. */
     private void dress(Player p) {
-        Worn w = worn.get(p.getUniqueId());
-        ItemDisplay display = null;
-        String model = null;
+        Worn pack = worn.get(p.getUniqueId());
+        Worn wings = wornWings.get(p.getUniqueId());
+        ItemDisplay packNow = null;
+        ItemDisplay wingsNow = null;
+        String packModel = null;
+        String wingsModel = null;
         for (Entity e : p.getPassengers()) {
-            if (e instanceof ItemDisplay d) {
-                model = w != null && d.getUniqueId().equals(w.display) ? w.model : Finder.cosmetic(d);
-                if (model != null) {
-                    display = d;
-                    break;
+            if (!(e instanceof ItemDisplay d) || packNow != null && wingsNow != null) {
+                continue;
+            }
+            // Reading an item takes time, so what is already known is not read again.
+            String model = pack != null && d.getUniqueId().equals(pack.display) ? pack.looksLike
+                    : wings != null && d.getUniqueId().equals(wings.display) ? wings.looksLike : Finder.cosmetic(d);
+            if (model == null) {
+                continue;
+            }
+            if (Finder.isWings(model)) {
+                if (wingsNow == null) {
+                    wingsNow = d;
+                    wingsModel = model;
                 }
+            } else if (packNow == null) {
+                packNow = d;
+                packModel = model;
             }
         }
-        if (w != null && (display == null || !display.getUniqueId().equals(w.display) || w.stand != null && !w.stand.usable())) {
-            undress(p);
+        wear(p, worn, packNow, packModel, packModel);
+        wear(p, wornWings, wingsNow, wingsModel, wingsModel != null && wingsModel.startsWith(Finder.RARE) && packNow != null ? wingsModel + "_wide" : wingsModel);
+    }
+
+    private void wear(Player p, Map<UUID, Worn> all, ItemDisplay display, String looksLike, String model) {
+        Worn w = all.get(p.getUniqueId());
+        if (w != null && (display == null || !display.getUniqueId().equals(w.display) || !model.equals(w.model) || w.stand != null && !w.stand.usable())) {
+            drop(w.stand);
+            all.remove(p.getUniqueId());
             w = null;
         }
         if (display == null) {
@@ -430,8 +458,9 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         if (w == null) {
             w = new Worn();
             w.display = display.getUniqueId();
+            w.looksLike = looksLike;
             w.model = model;
-            worn.put(p.getUniqueId(), w);
+            all.put(p.getUniqueId(), w);
             if (has(model)) {
                 Location at = p.getLocation();
                 at.setYaw(display.getYaw());
@@ -483,9 +512,11 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
     }
 
     private void undress(Player p) {
-        Worn w = worn.remove(p.getUniqueId());
-        if (w != null) {
-            drop(w.stand);
+        for (Map<UUID, Worn> all : List.of(worn, wornWings)) {
+            Worn w = all.remove(p.getUniqueId());
+            if (w != null) {
+                drop(w.stand);
+            }
         }
     }
 
