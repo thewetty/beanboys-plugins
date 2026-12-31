@@ -14,6 +14,7 @@ Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one work
 - [BeanBrew](beanbrew/): a cooler with a cold drink for beans, and juice for whoever is on its block list
 - [BeanMenu](beanmenu/): one menu and guidebook for all of it, on Java and Bedrock
 - [NewYearParty](newyearparty/): countdown, harmless fireworks and a gift at midnight on New Year's Eve
+- [LostExplorers](lostexplorers/): torn maps, ruins and a story to solve together. The story is left out of the source so nobody is spoiled
 
 ## DragonWings
 
