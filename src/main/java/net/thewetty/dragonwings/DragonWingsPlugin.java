@@ -54,8 +54,17 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     /** Set on a player by another plugin that gives them different wings, so they never wear two pairs. */
     private static final String OTHER_WINGS = "rarewings_on";
 
+    /**
+     * The wearer is sent a backpack model with this ending instead of the normal one. A turn shows on their screen
+     * before the backpack can follow, so nothing of that model can be seen from the wearer's own eyes.
+     */
+    private static final String OWN = "_own";
+
+    /** Who is sent a piece. */
+    private enum Audience { EVERYONE, OTHERS, WEARER }
+
     /** side is 0 for the backpack, +1 or -1 for a wing piece. */
-    private record Piece(ItemDisplay display, int side, boolean tip) {}
+    private record Piece(ItemDisplay display, int side, boolean tip, Audience audience) {}
 
     private static final class Wings {
         final List<Piece> pieces = new ArrayList<>();
@@ -185,8 +194,9 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
             }
             boolean gliding = p.isGliding();
             wings.glideTicks = gliding ? wings.glideTicks + 1 : 0;
-            // In first person a gliding player's back is right in front of the camera.
-            hideFromSelf(p, wings, gliding && getConfig().getBoolean("hide-own-while-gliding", true));
+            // In first person the back of a gliding or swimming player is right in front of the camera.
+            boolean ahead = gliding || p.getPose() == Pose.SWIMMING && !WINGS.equals(wings.kind);
+            hideFromSelf(p, wings, ahead && getConfig().getBoolean("hide-own-while-gliding", true));
             // A gliding body tilts quickly, so follow it every tick.
             if (gliding || tick % STEP_TICKS == 0) {
                 animate(p, wings, gliding ? 1 : STEP_TICKS);
@@ -252,18 +262,20 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         wings.lastZ = p.getZ();
         worn.put(p.getUniqueId(), wings);
         if (!WINGS.equals(wings.kind)) {
-            wings.pieces.add(new Piece(display(p, wings.kind), 0, false));
+            // The one for others goes first: other plugins take the first backpack they find.
+            wings.pieces.add(new Piece(display(p, wings.kind), 0, false, Audience.OTHERS));
+            wings.pieces.add(new Piece(display(p, wings.kind + OWN), 0, false, Audience.WEARER));
         } else {
             for (int side : new int[] {1, -1}) {
                 String name = side > 0 ? "right" : "left";
-                wings.pieces.add(new Piece(display(p, "wing_inner_" + name), side, false));
-                wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true));
+                wings.pieces.add(new Piece(display(p, "wing_inner_" + name), side, false, Audience.EVERYONE));
+                wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true, Audience.EVERYONE));
             }
         }
         animate(p, wings, STEP_TICKS);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (packLoaded.contains(viewer.getUniqueId())) {
-                show(viewer, wings);
+                show(viewer, wings, viewer.equals(p));
             }
         }
         return wings;
@@ -324,12 +336,16 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         if (hide) {
             wings.pieces.forEach(piece -> p.hideEntity(this, piece.display()));
         } else if (packLoaded.contains(p.getUniqueId())) {
-            show(p, wings);
+            show(p, wings, true);
         }
     }
 
-    private void show(Player viewer, Wings wings) {
-        wings.pieces.forEach(piece -> viewer.showEntity(this, piece.display()));
+    private void show(Player viewer, Wings wings, boolean own) {
+        for (Piece piece : wings.pieces) {
+            if (piece.audience() == Audience.EVERYONE || own == (piece.audience() == Audience.WEARER)) {
+                viewer.showEntity(this, piece.display());
+            }
+        }
     }
 
     private void remove(UUID id) {
@@ -390,7 +406,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
             packLoaded.add(id);
             worn.forEach((wearer, w) -> {
                 if (!(w.hiddenFromSelf && wearer.equals(id))) {
-                    show(e.getPlayer(), w);
+                    show(e.getPlayer(), w, wearer.equals(id));
                 }
             });
         }

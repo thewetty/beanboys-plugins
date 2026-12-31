@@ -5,13 +5,14 @@ wearers: []
 # Players who wear the teddy bear backpack.
 teddy-backpack-wearers: []
 
-# Other backpacks, by the name of their model in the resource pack.
+# Other backpacks, by the name of their model in the resource pack. The pack also needs
+# <name>_own, what the wearer is sent of it (own_view.py makes it).
 backpacks:
   rupert_backpack: []
   beer_cooler: []
 
-# Backpacks stay on with an elytra. While you glide, your own backpack is hidden from
-# your own screen, because it would cover the view. Everyone else still sees it.
+# Backpacks stay on with an elytra. While you glide or swim, your own backpack is hidden
+# from your own screen, because it would cover the view. Everyone else still sees it.
 hide-own-while-gliding: true
 
 # A chat line (picked at random) and sounds when one of these players joins.

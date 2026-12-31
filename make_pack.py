@@ -61,6 +61,12 @@ for name, mod in {"rupert_backpack": rupert, "beer_cooler": beer}.items():
     put(f'assets/dragonwings/models/item/{name}.json', {"textures": {"0": f"dragonwings:item/{name}", "particle": f"dragonwings:item/{name}"}, "elements": mod.model()})
     put(f'assets/dragonwings/items/{name}.json', {"model": {"type": "minecraft:model", "model": f"dragonwings:item/{name}"}})
     mod.texture().save(os.path.join(out, f'assets/dragonwings/textures/item/{name}.png'))
+# What the wearer is sent of their own backpack.
+import own_view
+for name in ("teddy_backpack", "rupert_backpack", "beer_cooler"):
+    m = json.load(open(os.path.join(out, f'assets/dragonwings/models/item/{name}.json')))
+    put(f'assets/dragonwings/models/item/{name}_own.json', own_view.own(m))
+    put(f'assets/dragonwings/items/{name}_own.json', {"model": {"type": "minecraft:model", "model": f"dragonwings:item/{name}_own"}})
 # An elytra worn by a wing wearer uses this look instead of the normal one.
 put('assets/dragonwings/equipment/dragon_elytra.json', {"layers": {"wings": [{"texture": "dragonwings:dragon_elytra"}]}})
 tex = os.path.join(out, 'assets/dragonwings/textures/entity/equipment/wings/dragon_elytra.png')
