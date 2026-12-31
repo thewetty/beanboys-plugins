@@ -1,4 +1,4 @@
-# BeanMenu 1.0.0
+# BeanMenu 1.1.0
 
 One menu and guidebook for everything on the server, for Java and Bedrock (Paper 26.3). No resource pack. Every other plugin is optional:
 parts that belong to a missing plugin, or buttons whose command does not exist, are left out.
@@ -14,8 +14,13 @@ parts that belong to a missing plugin, or buttons whose command does not exist, 
 - Java players get the game's own dialog screens. Bedrock players get Bedrock forms with pictures, through Geyser. Older Java versions get
   a chest screen, made by ViaBackwards.
 - A button never does more than the player could do by typing the command. The other plugin still checks everything.
-- `config.yml`: `title`, `news` (lines on top), `join-tips` (how often a player is told about it, 3), `hide` (parts to leave out).
+- `config.yml`: `title`, `news` (lines on top), `guide-reminder` (minutes between reminders for players who never opened the guidebook, 10, 0 is off), `hide` (parts to leave out).
 - The G menu is made when the server starts, so a new title or part shows there after the next restart. `/menu` shows it at once.
+
+## New in 1.1.0
+Players are pointed to the guidebook when they join and every 10 minutes, until they open it (its contents, any page, or a "How it works").
+Pressing G alone does not count, because the game does not tell the server. 1.0.0 stopped after three joins. Players from before 1.1.0
+are reminded too, until they open it once. Settings from 1.0.0 are kept, `join-tips` becomes `guide-reminder`.
 
 ## Adding a page from another plugin
 Put a file named `beanmenu.yml` in that plugin's jar (`src/main/resources`). BeanMenu finds it by itself, no code needed.
@@ -45,4 +50,5 @@ Use `run` when the command opens a window, starts something with the player, or 
 With Minecraft stopped, remove `plugins/BeanMenu-*.jar`. Nothing is left in the world. A menu book left in an inventory does nothing then.
 
 ## Build and test
-Save Geyser-Spigot.jar (modrinth.com/plugin/geyser) as `lib/geyser.jar`, then `mvn package` with Java 25.
+Save Geyser-Spigot.jar (modrinth.com/plugin/geyser) as `lib/geyser.jar`, then `mvn package` with Java 25. `tests/` drives simulated players
+on a private test server.

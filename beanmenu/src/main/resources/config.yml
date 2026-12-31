@@ -6,8 +6,9 @@ title: "BeanBoys"
 # Lines shown at the top of the menu, for example: ["Party on Thursday at midnight!"]
 news: []
 
-# How many times a player is told about the menu when they join. 0 turns it off.
-join-tips: 3
+# Players who have never opened the guidebook are told about it when they join, and again every so many minutes.
+# It stops for good once they open it. 0 turns it off.
+guide-reminder: 10
 
 # Parts to leave out, for example: [railway, trophies]
 hide: []

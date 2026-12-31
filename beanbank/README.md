@@ -1,6 +1,6 @@
-# BeanBank 1.1.0
+# BeanBank 1.2.0
 
-Money ("beans"), clans with a shared vault, safe trading and the Bean Market, for Paper 26.3. No resource pack, no other plugin needed.
+Money ("beans"), clans with a shared vault, safe trading, the Bean Market, land plots, homes and clan wars, for Paper 26.3. No resource pack, no other plugin needed.
 
 ## Players
 | Command | What |
@@ -16,7 +16,15 @@ Money ("beans"), clans with a shared vault, safe trading and the Bean Market, fo
 | `/cc <message>` | Clan chat |
 | Leaders: `/clan kick`, `leader`, `vault leader`, `vault everyone`, `disband` | A disbanded clan's vault is split evenly |
 
+| `/land size <blocks>`, `/land spend <beans>`, `/land corner` (twice), then `/land buy` | Choose land, see its border, buy it |
+| `/land show`, `list`, `expand`, `trust`, `untrust`, `clan on\|off`, `giveup` | Look after it |
+| `/home set`, `/home`, `/home info` | A paid home on land where you may build, and paid trips back |
+| `/exchange <how many>` | Diamonds for beans, one way, with a daily limit |
+| `/war challenge`, `accept`, `decline`, `join` | Two clans fight for one plot, if its owner says yes |
+
 ## Ops and console
+`/vault` (the diamonds), `vault info` (the economy), `vault log`, `/vault take <n>`, `/land all`, `/land server <size> <name>` (protect a public place),
+`/land allow <player>` (may buy land with things on it), `/land remove` (full refund), `/land bypass`, `/war stop`.
 `bank give <player> <amount> [reason]`, `bank take ...`, `bank log <player>`, `bank log clan <name>`,
 `/market remove <number>` (ops, in game: the item goes back to its seller), `bank check` (every balance against its history), `bank clanleader <player>`, `bank clanend <clan>`, `bank reload`.
 
@@ -40,4 +48,15 @@ nothing expires. `market.enabled: false` in config.yml and `bank reload` closes 
 Updating from 1.0.x keeps all money, clans and history: replace the jar and leave the folder. An older config.yml works, with the market on.
 To go back to 1.0.1, close the market first and let sellers take their items back; anything left stays in bank.db until 1.1.0 returns.
 
-Build with `mvn package` on Java 25. The built plugins are in `dist/`; 1.0.1 is the same bank without the market.
+## Land, homes, diamonds and wars
+Settings are in `plugins/BeanBank/land.yml` (`bank reload`). Land reaches from bedrock to the sky, only in the worlds listed there.
+- The price per block goes up with all the land a player has: 1 bean for the first 256 blocks, 2 up to 1,024, 3 after that.
+- Others can't break, place, open, or hurt animals there. Explosions, pistons, water, fire, sand, dispensers and endermen can't reach in either.
+  TNT lit on a plot works on that plot. Visitors may walk, use doors, trade with villagers and ride minecarts.
+- Nobody knows who built what before this came. So another player's bed on the land stops a purchase, and so do chests, unless the buyer's own
+  bed is there or an op allowed it.
+- Going back to 1.1.0 keeps all money and leaves the land in `bank.db`, but nothing is protected until 1.2.0 returns. End a war first (`/war stop`).
+
+## Build and test
+`mvn package` with Java 25. `tests/` needs Node with mineflayer (and bedrock-protocol for `bedrock.js`) and a private test
+server. `tests/crash` is a test-only plugin that stops the server in the middle of a trade: never install it.

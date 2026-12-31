@@ -1,8 +1,8 @@
 name: BeanBank
-version: 1.1.0
+version: 1.2.0
 main: net.thewetty.beanbank.BeanBankPlugin
 api-version: '26.3'
-description: In-game money, clans with a shared vault, safe trading and a market
+description: In-game money, clans with a shared vault, safe trading, a market, land and homes
 commands:
   bank:
     description: See your money and what happened to it
@@ -24,6 +24,23 @@ commands:
     description: Buy and sell items for money, also while you are away
     usage: /market
     aliases: [shop]
+  land:
+    description: Buy land for beans and choose who can build there
+    usage: /land
+    aliases: [plot, claim]
+  home:
+    description: Teleport to your home
+    usage: /home
+  exchange:
+    description: Trade in diamonds for beans
+    usage: /exchange <how many>
+  vault:
+    description: The diamond vault and the economy, for ops
+    usage: /vault
+    permission: beanbank.admin
+  war:
+    description: Fight another clan for a piece of land
+    usage: /war
 permissions:
   beanbank.admin:
     description: Give, take, check and reload

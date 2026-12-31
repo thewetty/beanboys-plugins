@@ -1,0 +1,98 @@
+# Pages for the BeanMenu plugin: the menu on G and /menu, and the guidebook.
+sections:
+  land:
+    order: 47
+    command: land
+    name: My land
+    icon: grass_block_side blocks/grass_side_carried
+    tip: Buy your own land, safe from griefers
+    live: land
+    guide:
+      - "Buy a piece of land with beans and it is yours, from bedrock to the sky. The more beans you spend, the bigger it is."
+      - ""
+      - "Stand in the middle of your future land and pick Choose a square, or Spend some beans. A gold border shows you what you get before you pay."
+      - "Bigger land costs more for each block: a first 16 x 16 is 256 beans, 32 x 32 is 1,792."
+      - ""
+      - "Nobody else can break, build or open chests there, and creepers do no damage to it. Your clan can build, unless you switch that off. You can also trust single friends."
+      - "Visitors can still walk in, use doors and trade with villagers."
+      - ""
+      - "Is there already something built? Sleep in a bed there first, so the server knows it is your place. If somebody else lives there, you can't buy it."
+      - "You can give land up again and get half of the beans back."
+    buttons:
+      - {label: "Choose a square", icon: "map_empty map_empty", tip: "Stand in the middle first", show: "land size {number:How many blocks wide?:16}"}
+      - {label: "Spend some beans", icon: "gold_nugget", tip: "As much land as that buys", show: "land spend {number:How many beans?:256}"}
+      - {label: "Buy what I chose", icon: "emerald", tip: "Look at the gold border first", show: "land buy", confirm: "Buy the land you chose? You saw the price when you chose it."}
+      - {label: "See the borders", icon: "spyglass", tip: "Gold is yours, red is not", show: "land show"}
+      - {label: "Let a friend build", icon: "name_tag", tip: "Stand on your land", show: "land trust {anyone}"}
+      - {label: "Stop trusting", icon: "barrier blocks/barrier", tip: "Stand on your land", show: "land untrust {pick:Who can't build here any more?}"}
+      - {label: "Clan may build", icon: "iron_sword", tip: "Stand on your land", show: "land clan {pick:May your clan build here?}"}
+      - {label: "Make it bigger", icon: "iron_shovel", tip: "Look the way it should grow", show: "land expand {number:How many blocks?:8}"}
+      - {label: "Where is my land?", icon: "compass_00 compass_item", show: "land list"}
+      - {label: "Give this land up", icon: "tnt_minecart minecart_tnt", tip: "Half of the beans come back", show: "land giveup confirm", confirm: "This gives up the land you are standing on. You get half of the price back and anyone can build there again."}
+    tools-permission: beanbank.admin
+    tools:
+      - {label: "All land", icon: "filled_map map_filled", show: "land all"}
+      - {label: "Protect a public place", icon: "shield empty_armor_slot_shield", tip: "Free. Only ops can build there", show: "land server {number:How many blocks wide?:32} {text:Its name:30}"}
+      - {label: "Allow a purchase", icon: "name_tag", tip: "For land with things on it", show: "land allow {anyone}"}
+      - {label: "Take this land away", icon: "barrier blocks/barrier", tip: "The owner gets everything back", show: "land remove confirm", confirm: "This frees the land you are standing on. The owner gets the full price back."}
+      - {label: "Build anywhere", icon: "golden_pickaxe gold_pickaxe", tip: "On or off", show: "land bypass"}
+
+  homepoint:
+    order: 48
+    command: home
+    name: Home
+    icon: red_bed bed_red
+    tip: Teleport back to your house
+    live: home info
+    guide:
+      - "On your own land you can buy a home point. After that you can teleport back to it from anywhere, even from the Nether or the End."
+      - ""
+      - "The home point costs 300 beans once, and each trip 10. Moving it later costs 100."
+      - "Stand still for 5 seconds after you ask. If you move or get hurt, you stay where you are and pay nothing."
+    buttons:
+      - {label: "Take me home", icon: "ender_pearl", tip: "Stand still for 5 seconds", run: "home"}
+      - {label: "This is my home", icon: "red_bed bed_red", tip: "The spot you are standing on", show: "home set", confirm: "Make the spot you are standing on your home? This page showed what it costs."}
+
+  diamonds:
+    order: 49
+    command: exchange
+    name: Diamonds for beans
+    icon: diamond
+    tip: Trade in your diamonds
+    live: exchange
+    guide:
+      - "The bank buys diamonds: 10 beans each, up to 32 a day for each player."
+      - "The bank keeps them, so you can't turn them back into diamonds. The players' market may pay you more."
+    buttons:
+      - {label: "Trade some in", icon: "diamond", show: "exchange {number:How many diamonds?:8}"}
+      - {label: "Trade in all I can", icon: "diamond", tip: "Up to today's limit", show: "exchange all", confirm: "Trade in every diamond you have with you, up to today's limit?"}
+    tools-permission: beanbank.admin
+    tools:
+      - {label: "Open the vault", icon: "diamond", tip: "Only ops can see it", run: "vault"}
+      - {label: "The economy", icon: "spyglass", tip: "Beans and diamonds this week", show: "vault info"}
+      - {label: "Who traded what", icon: "writable_book book_writable", show: "vault log"}
+      - {label: "Take diamonds out", icon: "diamond", tip: "It is written in the log", show: "vault take {number:How many?:64}"}
+
+  war:
+    order: 52
+    command: war
+    name: Clan wars
+    icon: diamond_sword
+    tip: Fight another clan for their land
+    live: war
+    guide:
+      - "A clan's leader can challenge another clan for one piece of land. It only happens if the land's owner says yes."
+      - ""
+      - "The challenger puts up as many beans as the land is worth. Then both clans have 3 minutes to get ready, and 10 minutes to fight around the land."
+      - "The first clan with 5 wins takes it, or the one with more when the time is up. A draw changes nothing."
+      - ""
+      - "If the challenger wins, they get the land and everything built on it. If they lose, the owner gets the beans."
+      - "You keep your items and levels when you die in a war, and buildings can't be damaged. The loser can still open their chests there for 24 hours."
+    buttons:
+      - {label: "Go to the fight", icon: "ender_pearl", tip: "You are brought back afterwards", when: clan, run: "war join"}
+      - {label: "Challenge them", icon: "diamond_sword", tip: "Stand on the land you want", when: clan-leader, show: "war challenge confirm", confirm: "You put up as many beans as this land is worth. If you win, you get the land and your beans back. If you lose, its owner gets the beans."}
+      - {label: "Say yes to a war", icon: "iron_sword", tip: "Only for the land's owner", when: clan, show: "war accept", confirm: "If you lose, the other clan gets your land and everything built on it. If you win, you get their beans. Are you sure?"}
+      - {label: "Say no to a war", icon: "shield empty_armor_slot_shield", tip: "Nothing happens to your land", when: clan, show: "war decline"}
+    tools-permission: beanbank.admin
+    tools:
+      - {label: "Stop the war", icon: "barrier blocks/barrier", tip: "Nobody wins", show: "war stop", confirm: "This ends the war for everyone. The land and the beans stay as they were."}

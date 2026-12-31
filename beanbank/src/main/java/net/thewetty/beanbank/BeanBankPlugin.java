@@ -4,6 +4,9 @@ import io.papermc.paper.advancement.AdvancementDisplay;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import io.papermc.paper.text.PaperComponents;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.io.File;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.DateTimeException;
@@ -25,6 +28,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -57,6 +61,12 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
     private Handover handover;
     private Trades trades;
     private Market market;
+    private YamlConfiguration landConfig;
+    private Land land;
+    private Homes homes;
+    private Diamonds diamonds;
+    private Wars wars;
+    private Commands commands;
     private final Map<UUID, Today> today = new HashMap<>();
     /** Clan names for the chat, which runs on another thread. */
     private final Map<UUID, String> clanNames = new ConcurrentHashMap<>();
@@ -79,8 +89,21 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         handover = new Handover(this);
         trades = new Trades(this);
         market = new Market(this);
-        Commands commands = new Commands(this, trades, market);
-        for (String name : List.of("bank", "pay", "clan", "cc", "trade", "market")) {
+        loadLand();
+        LandBook book;
+        try {
+            book = new LandBook(bank);
+            land = new Land(this, book);
+            homes = new Homes(this, book, land);
+            diamonds = new Diamonds(this, book);
+            wars = new Wars(this, book, land);
+        } catch (BankException e) {
+            report(e);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        commands = new Commands(this, trades, market);
+        for (String name : List.of("bank", "pay", "clan", "cc", "trade", "market", "land", "home", "exchange", "vault", "war")) {
             getCommand(name).setExecutor(commands);
             getCommand(name).setTabCompleter(commands);
         }
@@ -88,6 +111,17 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(trades, this);
         getServer().getPluginManager().registerEvents(handover, this);
         getServer().getPluginManager().registerEvents(market, this);
+        getServer().getPluginManager().registerEvents(new Guard(this, land, book), this);
+        getServer().getPluginManager().registerEvents(homes, this);
+        getServer().getPluginManager().registerEvents(diamonds, this);
+        getServer().getPluginManager().registerEvents(wars, this);
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            try {
+                wars.tick();
+            } catch (BankException e) {
+                report(e);
+            }
+        }, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, this::minute, 1200L, 1200L);
         getServer().getScheduler().runTaskTimer(this, this::backup, 72_000L, 72_000L);
     }
@@ -102,6 +136,9 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
         }
         if (market != null) {
             market.closeAll();
+        }
+        if (wars != null) {
+            wars.hideBars();
         }
         for (UUID u : List.copyOf(today.keySet())) {
             flush(u);
@@ -119,6 +156,48 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
 
     Handover handover() {
         return handover;
+    }
+
+    /** land.yml, with this version's own values for anything missing in it. A broken file keeps the last good one. */
+    void loadLand() {
+        File f = new File(getDataFolder(), "land.yml");
+        if (!f.exists()) {
+            saveResource("land.yml", false);
+        }
+        YamlConfiguration ours = YamlConfiguration.loadConfiguration(new InputStreamReader(getResource("land.yml"), StandardCharsets.UTF_8));
+        YamlConfiguration y = new YamlConfiguration();
+        try {
+            y.load(f);
+        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
+            getLogger().severe("land.yml can't be read, so " + (landConfig == null ? "the normal settings" : "the settings from before") + " are used: " + e.getMessage());
+            y = landConfig == null ? ours : landConfig;
+        }
+        y.setDefaults(ours);
+        landConfig = y;
+    }
+
+    YamlConfiguration land() {
+        return landConfig;
+    }
+
+    Land plots() {
+        return land;
+    }
+
+    Homes homes() {
+        return homes;
+    }
+
+    Diamonds diamonds() {
+        return diamonds;
+    }
+
+    Commands commands() {
+        return commands;
+    }
+
+    Wars wars() {
+        return wars;
     }
 
     private void backup() {
@@ -195,7 +274,7 @@ public final class BeanBankPlugin extends JavaPlugin implements Listener {
 
     // ---- earning -------------------------------------------------------
 
-    private String day() {
+    String day() {
         try {
             return LocalDate.now(ZoneId.of(getConfig().getString("earn.time-zone", "America/New_York"))).toString();
         } catch (DateTimeException e) {

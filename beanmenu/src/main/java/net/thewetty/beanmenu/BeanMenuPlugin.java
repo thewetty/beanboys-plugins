@@ -46,6 +46,8 @@ public final class BeanMenuPlugin extends JavaPlugin implements Listener {
     private static final Pattern BLANK = Pattern.compile("\\{(\\w+)(?:!([^}:]*))?(?::([^}:]*))?(?::(\\d+))?}");
     /** The Java version that has a texture sheet for items: 1.21.11. Older games would show the picture's name instead. */
     private static final int PICTURES = 774;
+    /** The first Java version that has the menu key: 1.21.6. */
+    private static final int MENU_KEY = 771;
 
     private record Open(int number, Page page) {
     }
@@ -56,18 +58,31 @@ public final class BeanMenuPlugin extends JavaPlugin implements Listener {
     private boolean geyser;
     private boolean via;
     private NamespacedKey bookKey;
-    private NamespacedKey tipsKey;
+    private NamespacedKey readKey;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        newSettings();
         bookKey = new NamespacedKey(this, "book");
-        tipsKey = new NamespacedKey(this, "tips");
+        readKey = new NamespacedKey(this, "guide-read");
         geyser = Bukkit.getPluginManager().getPlugin("Geyser-Spigot") != null;
         via = Bukkit.getPluginManager().getPlugin("ViaVersion") != null;
         read();
         getServer().getPluginManager().registerEvents(this, this);
         registerCommand("menu", "Everything you can do here, in one menu", List.of("guide"), new MenuCommand());
+    }
+
+    /** 1.0.0 counted reminders. Its setting makes way for the new one, and everything else in the file stays. */
+    private void newSettings() {
+        if (getConfig().contains("join-tips", true)) {
+            boolean off = getConfig().getInt("join-tips") == 0;
+            getConfig().set("join-tips", null);
+            getConfig().set("guide-reminder", off ? 0 : getConfig().getInt("guide-reminder"));
+            getConfig().setComments("guide-reminder", List.of("Players who have never opened the guidebook are told about it when they join, and again every so many minutes.",
+                    "It stops for good once they open it. 0 turns it off."));
+            saveConfig();
+        }
     }
 
     private void read() {
@@ -168,7 +183,10 @@ public final class BeanMenuPlugin extends JavaPlugin implements Listener {
         Runnable here = () -> show(p, sectionPage(p, s));
         List<Page.Button> buttons = entries(p, s.buttons(), here);
         if (!s.guide().isEmpty()) {
-            buttons.add(new Page.Button("How it works", BOOK, "", () -> show(p, text(s, s.guide(), back(p, "Back", here)))));
+            buttons.add(new Page.Button("How it works", BOOK, "", () -> {
+                readGuide(p);
+                show(p, text(s, s.guide(), back(p, "Back", here)));
+            }));
         }
         return new Page(title(s.name()), s.icon(), body, null, buttons, back(p, "Back to menu", home(p)), buttons.size() < 3 ? 1 : JavaView.columns(buttons.size()));
     }
@@ -179,6 +197,7 @@ public final class BeanMenuPlugin extends JavaPlugin implements Listener {
 
     /** The guidebook's contents. Its pages are the parts' own guides, with a next button to read on. */
     private Page guidePage(Player p) {
+        readGuide(p);
         List<Section> pages = sections().stream().filter(s -> !s.guide().isEmpty()).toList();
         List<Page.Button> buttons = new ArrayList<>();
         for (int i = 0; i < pages.size(); i++) {
@@ -443,22 +462,40 @@ public final class BeanMenuPlugin extends JavaPlugin implements Listener {
                 : "Your inventory is full. Make room, then type /menu book.", NamedTextColor.GRAY));
     }
 
+    private boolean hasReadGuide(Player p) {
+        return p.getPersistentDataContainer().has(readKey, PersistentDataType.BYTE);
+    }
+
+    private void readGuide(Player p) {
+        p.getPersistentDataContainer().set(readKey, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /** Points a player to the guidebook until they have opened it once. */
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
-        int told = p.getPersistentDataContainer().getOrDefault(tipsKey, PersistentDataType.INTEGER, 0);
-        if (told >= getConfig().getInt("join-tips", 3)) {
+        int minutes = getConfig().getInt("guide-reminder", 10);
+        if (minutes <= 0 || hasReadGuide(p)) {
             return;
         }
-        getServer().getScheduler().runTaskLater(this, () -> {
-            if (!p.isOnline()) {
+        getServer().getScheduler().runTaskTimer(this, task -> {
+            // isConnected and not isOnline: that one is also true for the old Player after a rejoin.
+            if (!p.isConnected() || hasReadGuide(p) || getConfig().getInt("guide-reminder", 10) <= 0) {
+                task.cancel();
                 return;
             }
-            p.getPersistentDataContainer().set(tipsKey, PersistentDataType.INTEGER, told + 1);
-            boolean bedrock = geyser && BedrockView.isBedrock(p.getUniqueId());
-            p.sendMessage(Component.text(bedrock ? "Type /menu to see everything you can do here. /menu book gives you a book that opens it."
-                    : "Press G or type /menu to see everything you can do here.", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/menu")));
-        }, 60L);
+            p.sendMessage(reminder(p));
+        }, 60L, minutes * 1200L);
+    }
+
+    private Component reminder(Player p) {
+        if (geyser && BedrockView.isBedrock(p.getUniqueId())) {
+            return Component.text("Type /menu guide to learn how this server works. /menu book gives you a book that opens the menu.", NamedTextColor.GOLD);
+        }
+        boolean key = !via || version(p) >= MENU_KEY;
+        return Component.text(key ? "Press G and pick Guidebook to learn how this server works. " : "Type /menu guide to learn how this server works. ", NamedTextColor.GOLD)
+                .append(Component.text("[Open it now]", NamedTextColor.YELLOW, TextDecoration.UNDERLINED))
+                .clickEvent(ClickEvent.runCommand("/menu guide"));
     }
 
     private final class MenuCommand implements BasicCommand {

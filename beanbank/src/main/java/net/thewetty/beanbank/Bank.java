@@ -96,7 +96,7 @@ final class Bank implements AutoCloseable {
 
     // ---- plumbing ------------------------------------------------------
 
-    private interface Reader<T> {
+    interface Reader<T> {
         T read(ResultSet r) throws SQLException;
     }
 
@@ -108,7 +108,7 @@ final class Bank implements AutoCloseable {
         return s;
     }
 
-    private int run(String sql, Object... args) {
+    int run(String sql, Object... args) {
         try (PreparedStatement s = prepare(sql, args)) {
             return s.executeUpdate();
         } catch (SQLException e) {
@@ -116,7 +116,7 @@ final class Bank implements AutoCloseable {
         }
     }
 
-    private <T> List<T> all(Reader<T> reader, String sql, Object... args) {
+    <T> List<T> all(Reader<T> reader, String sql, Object... args) {
         try (PreparedStatement s = prepare(sql, args); ResultSet r = s.executeQuery()) {
             List<T> out = new ArrayList<>();
             while (r.next()) {
@@ -128,7 +128,7 @@ final class Bank implements AutoCloseable {
         }
     }
 
-    private <T> T one(Reader<T> reader, String sql, Object... args) {
+    <T> T one(Reader<T> reader, String sql, Object... args) {
         List<T> found = all(reader, sql, args);
         return found.isEmpty() ? null : found.getFirst();
     }

@@ -1,5 +1,5 @@
 name: BeanMenu
-version: 1.0.0
+version: 1.1.0
 main: net.thewetty.beanmenu.BeanMenuPlugin
 bootstrapper: net.thewetty.beanmenu.MenuBootstrap
 api-version: '26.3'

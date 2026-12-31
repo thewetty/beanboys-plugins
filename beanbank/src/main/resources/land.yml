@@ -1,0 +1,50 @@
+# Land, home teleports, diamonds for beans, and clan wars.
+# After editing, type "bank reload" in the console. No restart needed.
+
+land:
+  # Worlds where players can buy land. The Nether and the End are left out, so railways and farms there stay shared.
+  worlds: [world]
+  # The price of each block of ground, counted over all the land a player has. Land goes from bedrock to the sky.
+  # A 16 x 16 plot (256 blocks) costs 256. 32 x 32 costs 1,792. 48 x 48 costs 5,632. 64 x 64 costs 11,008.
+  prices:
+    - {up-to: 256, each: 1}
+    - {up-to: 1024, each: 2}
+    - {up-to: 10000, each: 3}
+  smallest-side: 8
+  most-blocks: 10000
+  most-plots: 5
+  # How much of the price comes back when a player gives land up.
+  refund-percent: 50
+  # Tell everyone when somebody buys land, so a mistake is noticed.
+  announce: true
+  # Show "Ann's land" above the hotbar when walking in.
+  show-name-on-entering: true
+
+home:
+  # The first home, moving it later, and each trip back.
+  first-price: 300
+  move-price: 100
+  trip-price: 10
+  # Seconds to stand still first.
+  wait: 5
+
+diamonds:
+  beans-each: 10
+  # Diamonds a player can trade in per day.
+  daily-limit: 32
+
+war:
+  enabled: true
+  # Minutes to get ready, and minutes of fighting.
+  ready-minutes: 3
+  fight-minutes: 10
+  # The first clan with this many wins. Otherwise the one with more when the time is up. A draw changes nothing.
+  kills-to-win: 5
+  # How far around the plot kills count, in blocks.
+  around: 24
+  # What the challenger puts up, in percent of what the plot would cost. The owner gets it if the attack fails.
+  stake-percent: 100
+  # Days before the same plot can be fought over again.
+  days-between: 3
+  # Hours the loser can still open chests on the lost plot, to fetch their things.
+  fetch-hours: 24

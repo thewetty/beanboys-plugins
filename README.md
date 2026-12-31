@@ -8,7 +8,7 @@ Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one work
 - [TrophyHall](trophyhall/): statues of the record holders
 - [CommunityQuests](communityquests/): a weekly goal for the whole server
 - [BossNights](bossnights/): group boss fights that never damage the world
-- [BeanBank](beanbank/): in-game money, clans with a shared vault, safe trading and a market between players
+- [BeanBank](beanbank/): in-game money, clans with a shared vault, safe trading, a market, land plots, homes and clan wars
 - [ClanMap](clanmap/): the boss and your clanmates on Xaero's maps, and `/find` for everyone
 - [BedrockModels](bedrockmodels/): shows the custom models to Bedrock players who join through Geyser
 - [BeanBrew](beanbrew/): a cooler with a cold drink for beans, and juice for whoever is on its block list

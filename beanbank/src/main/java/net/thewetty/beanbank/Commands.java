@@ -40,6 +40,11 @@ final class Commands implements TabExecutor {
         try {
             if (command.getName().equals("bank")) {
                 bankCommand(sender, args);
+            } else if (command.getName().equals("vault")) {
+                if (!sender.hasPermission("beanbank.admin")) {
+                    throw new Refused("Only ops can look into the vault.");
+                }
+                plugin.diamonds().vault(sender, args);
             } else if (!(sender instanceof Player p)) {
                 sender.sendMessage("Only players can use this.");
             } else {
@@ -49,6 +54,10 @@ final class Commands implements TabExecutor {
                     case "cc" -> clanChat(p, String.join(" ", args));
                     case "trade" -> trade(p, args);
                     case "market" -> market(p, args);
+                    case "land" -> plugin.plots().command(p, args);
+                    case "home" -> plugin.homes().command(p, args);
+                    case "exchange" -> plugin.diamonds().exchange(p, args);
+                    case "war" -> plugin.wars().command(p, args);
                     default -> { }
                 }
             }
@@ -83,7 +92,7 @@ final class Commands implements TabExecutor {
     }
 
     /** Anyone who has played here, online or not. */
-    private UUID someone(String name) {
+    UUID someone(String name) {
         UUID id = null;
         if (name.matches("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")) {
             id = UUID.fromString(name);
@@ -198,6 +207,7 @@ final class Commands implements TabExecutor {
             }
             case "reload" -> {
                 plugin.reloadConfig();
+                plugin.loadLand();
                 plugin.tell(to, "Settings are loaded again.");
             }
             case "clanleader" -> {
@@ -549,9 +559,54 @@ final class Commands implements TabExecutor {
                     out.addAll(List.of("everyone", "leader"));
                 }
             }
+            case "land" -> landWords(sender, args, out);
+            case "home" -> {
+                if (args.length == 1) {
+                    out.addAll(List.of("set", "info"));
+                }
+            }
+            case "exchange" -> {
+                if (args.length == 1) {
+                    out.add("all");
+                }
+            }
+            case "vault" -> {
+                if (args.length == 1 && sender.hasPermission("beanbank.admin")) {
+                    out.addAll(List.of("info", "log", "take"));
+                }
+            }
+            case "war" -> {
+                if (args.length == 1) {
+                    out.addAll(List.of("challenge", "accept", "decline", "join"));
+                    if (sender.hasPermission("beanbank.admin")) {
+                        out.add("stop");
+                    }
+                }
+            }
             default -> { }
         }
         return out.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(last)).toList();
+    }
+
+    private void landWords(CommandSender sender, String[] args, List<String> out) {
+        if (args.length == 1) {
+            out.addAll(List.of("size", "spend", "corner", "buy", "show", "list", "expand", "trust", "untrust", "clan", "giveup", "help"));
+            if (sender.hasPermission("beanbank.admin")) {
+                out.addAll(List.of("all", "server", "allow", "remove", "bypass"));
+            }
+        } else if (args.length == 2) {
+            switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "trust", "allow" -> addOnline(sender, out);
+                case "untrust" -> {
+                    if (sender instanceof Player p) {
+                        out.addAll(plugin.plots().trustedHere(p));
+                    }
+                }
+                case "clan" -> out.addAll(List.of("on", "off"));
+                case "size" -> out.addAll(List.of("16", "24", "32", "48"));
+                default -> { }
+            }
+        }
     }
 
     private static void addOnline(CommandSender sender, List<String> out) {
