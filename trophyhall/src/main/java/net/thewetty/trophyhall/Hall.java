@@ -1,13 +1,12 @@
 package net.thewetty.trophyhall;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,31 +25,36 @@ import org.bukkit.block.sign.Side;
 import org.bukkit.entity.Player;
 
 /**
- * The trophy hall on the hill north of the spawn bridge: places it block by block from hall.txt and can put the land back.
+ * The trophy hall on the hill north of the spawn bridge: places it block by block from a design file and can put the land back.
+ * The design is plugins/TrophyHall/hall.txt, read anew each time, so a new design needs no restart.
  * It goes on only if every spot still holds what was there when the hall was designed, or plain nature.
  */
 final class Hall {
     static final String WORLD = "world";
-    static final int X = 1515;
-    static final int FLOOR = 81; // where feet stand
-    static final int Z = -2031;
-    /** Trophy, steps from the middle, and which way it looks. */
-    record Spot(String trophy, int dx, int dz, float yaw) { }
+    /** Trophy, the spot its stand is on, and which way it looks. */
+    record Spot(String trophy, double x, double y, double z, float yaw) { }
 
-    static final List<Spot> SPOTS = List.of(new Spot("deaths", -4, 0, -90f), new Spot("diamonds", 0, -4, 0f),
-            new Spot("flown", 4, 0, 90f));
+    /** What the design file says: "! word values" lines, then "x y z before after" lines, then "! end count". */
+    record Design(List<Step> steps, List<Spot> spots, double[] arrive, int land, List<String> sign) { }
 
     private static final Set<Material> NATURE = Set.of(Material.AIR, Material.CAVE_AIR, Material.WATER, Material.GRASS_BLOCK,
             Material.DIRT, Material.STONE, Material.SHORT_GRASS, Material.TALL_GRASS, Material.SEAGRASS,
             Material.TALL_SEAGRASS, Material.KELP, Material.KELP_PLANT, Material.VINE, Material.MOSS_CARPET,
             Material.MANGROVE_PROPAGULE, Material.SNOW, Material.LEAF_LITTER, Material.BUSH, Material.FERN, Material.BUBBLE_COLUMN);
 
-    private record Step(int x, int y, int z, String before, String after) { }
+    record Step(int x, int y, int z, String before, String after) { }
 
     private final File saved;
+    private final File design;
 
     Hall(File folder) {
         saved = new File(folder, "land-before-hall.txt");
+        design = new File(folder, "hall.txt");
+    }
+
+    /** Whether there is a design to build. */
+    boolean designed() {
+        return design.exists();
     }
 
     boolean built() {
@@ -61,16 +65,39 @@ final class Hall {
         return Bukkit.getWorld(WORLD);
     }
 
-    private static List<Step> plan() throws IOException {
+    /** Reads and checks the whole design. Throws when a line is wrong or the file was cut short. */
+    Design read() throws IOException {
         List<Step> steps = new ArrayList<>();
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(
-                Hall.class.getResourceAsStream("/hall.txt"), StandardCharsets.UTF_8))) {
-            for (String line; (line = in.readLine()) != null;) {
-                String[] p = line.split(" ");
-                steps.add(new Step(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), p[3], p[4]));
+        List<Spot> spots = new ArrayList<>();
+        double[] arrive = null;
+        int land = 0;
+        int end = -1;
+        List<String> sign = List.of();
+        for (String line : Files.readAllLines(design.toPath())) {
+            String[] p = line.split(" ");
+            try {
+                if (!p[0].equals("!")) {
+                    steps.add(new Step(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), p[3], p[4]));
+                    Bukkit.createBlockData(p[4]);
+                    continue;
+                }
+                switch (p[1]) {
+                    case "stand" -> spots.add(new Spot(p[2], Double.parseDouble(p[3]), Double.parseDouble(p[4]),
+                            Double.parseDouble(p[5]), Float.parseFloat(p[6])));
+                    case "arrive" -> arrive = Arrays.stream(p).skip(2).mapToDouble(Double::parseDouble).toArray();
+                    case "land" -> land = Integer.parseInt(p[2]);
+                    case "sign" -> sign = List.of(p).subList(2, p.length);
+                    case "end" -> end = Integer.parseInt(p[2]);
+                    default -> throw new IllegalArgumentException("unknown word");
+                }
+            } catch (RuntimeException e) {
+                throw new IOException("the design has a wrong line: " + line, e);
             }
         }
-        return steps;
+        if (end != steps.size() || end == 0 || arrive == null || arrive.length != 5 || land < 1) {
+            throw new IOException("the design is not complete, nothing was changed");
+        }
+        return new Design(steps, spots, arrive, land, sign);
     }
 
     /** Null when the hall can go up, otherwise the reason why not. */
@@ -93,7 +120,7 @@ final class Hall {
                 if (Math.abs(at.getBlockX() - s.x) <= 1 && Math.abs(at.getBlockZ() - s.z) <= 1
                         && Math.abs(at.getBlockY() - s.y) <= 2) {
                     return "Nothing was changed: " + p.getName() + " is standing where the hall or its trail goes. "
-                            + "Everyone has to step aside, about 20 blocks is plenty.";
+                            + "Everyone has to step aside, about 40 blocks is plenty.";
                 }
             }
         }
@@ -101,7 +128,7 @@ final class Hall {
     }
 
     /** Returns null when done, otherwise the reason why nothing was changed. */
-    String build() throws IOException {
+    String build(Design plan) throws IOException {
         World w = world();
         if (w == null) {
             return "The world '" + WORLD + "' was not found.";
@@ -109,7 +136,7 @@ final class Hall {
         if (built()) {
             return "The hall is already there.";
         }
-        List<Step> steps = plan();
+        List<Step> steps = plan.steps();
         String no = refusal(w, steps);
         if (no != null) {
             return no;
@@ -132,8 +159,9 @@ final class Hall {
             w.getBlockAt(s.x, s.y, s.z).setBlockData(Bukkit.createBlockData(s.after), false);
             if (w.getBlockAt(s.x, s.y, s.z).getState() instanceof Sign sign) {
                 for (Side side : Side.values()) {
-                    sign.getSide(side).line(1, Component.text("TROPHY"));
-                    sign.getSide(side).line(2, Component.text("HALL"));
+                    for (int i = 0; i < Math.min(2, plan.sign().size()); i++) {
+                        sign.getSide(side).line(i + 1, Component.text(plan.sign().get(i)));
+                    }
                     sign.getSide(side).setColor(DyeColor.WHITE);
                     sign.getSide(side).setGlowingText(true);
                 }
@@ -142,6 +170,16 @@ final class Hall {
             }
         }
         return null;
+    }
+
+    /** Every block position the hall took, as "x y z". */
+    Set<String> taken() throws IOException {
+        Set<String> all = new HashSet<>();
+        for (String line : Files.readAllLines(saved.toPath())) {
+            String[] p = line.split(" ", 4);
+            all.add(p[0] + " " + p[1] + " " + p[2]);
+        }
+        return all;
     }
 
     /** Puts every block back as it was. Returns how many. */

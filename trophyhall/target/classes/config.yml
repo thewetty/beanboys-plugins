@@ -1,0 +1,38 @@
+# TrophyHall. After a change, type in the server console: trophies reload
+
+# How often to look for new records, in seconds.
+check-seconds: 5
+# Tell everyone in chat, with fireworks at the statue, when a trophy changes hands.
+announce: true
+# How many players each trophy lists.
+places-shown: 3
+# Player names that never appear.
+exclude: []
+
+# Each trophy adds up one or more of the game's own statistics, so everything
+# players did before the plugin was installed counts too.
+# show: number, distance (from centimetres) or time (from ticks)
+# hand, chest: what the statue holds and wears. icon: the item on the pedestal.
+trophies:
+  deaths:
+    title: Most Deaths
+    color: '#ff6b5e'
+    statistics: [DEATHS]
+    show: number
+    hand: BONE
+    icon: RECOVERY_COMPASS
+  diamonds:
+    title: Most Diamonds Mined
+    color: '#5ee7ff'
+    statistics: ['MINE_BLOCK:DIAMOND_ORE', 'MINE_BLOCK:DEEPSLATE_DIAMOND_ORE']
+    show: number
+    hand: DIAMOND_PICKAXE
+    icon: DIAMOND
+  flown:
+    title: Farthest Flown
+    color: '#c9a0ff'
+    statistics: [AVIATE_ONE_CM]
+    show: distance
+    hand: FIREWORK_ROCKET
+    chest: ELYTRA
+    icon: ELYTRA

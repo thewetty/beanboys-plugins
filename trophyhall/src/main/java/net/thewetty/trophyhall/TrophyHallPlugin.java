@@ -426,9 +426,6 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
         return options.filter(o -> o.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
     }
 
-    /** A square of this side around 1518, -2030 holds the hall, its garden and its cherry tree. */
-    private static final int HALL_LAND = 29;
-
     /** The hall on the hill north of the spawn bridge: build it with its trophies and protection, or take it away again. */
     private void hall(CommandSender sender, String typed) {
         try {
@@ -437,15 +434,19 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
                     say(sender, "Type this in the game, so that you can see it happen.");
                     return;
                 }
-                String no = hall.build();
+                if (!hall.designed()) {
+                    say(sender, "There is no design yet: plugins/TrophyHall/hall.txt is missing.");
+                    return;
+                }
+                Hall.Design plan = hall.read();
+                String no = hall.build(plan);
                 if (no != null) {
                     say(sender, no);
                     return;
                 }
-                for (Hall.Spot s : Hall.SPOTS) {
+                for (Hall.Spot s : plan.spots()) {
                     if (trophies.containsKey(s.trophy())) {
-                        stands.add(new Stand(s.trophy(), Hall.WORLD, Hall.X + s.dx() + 0.5, Hall.FLOOR,
-                                Hall.Z + s.dz() + 0.5, s.yaw()));
+                        stands.add(new Stand(s.trophy(), Hall.WORLD, s.x(), s.y(), s.z(), s.yaw()));
                     }
                 }
                 dirty = true;
@@ -453,11 +454,12 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
                 if (ready) {
                     refresh();
                 }
-                p.teleport(new Location(Hall.world(), Hall.X + 3.5, Hall.FLOOR, Hall.Z + 1.5, 135, 0));
+                double[] at = plan.arrive();
+                p.teleport(new Location(Hall.world(), at[0], at[1], at[2], (float) at[3], (float) at[4]));
                 say(p, "The trophy hall is up, with its trophies.");
                 // BeanBank protects the square around the player and says so in chat.
                 if (getServer().getPluginManager().isPluginEnabled("BeanBank")) {
-                    p.performCommand("land server " + HALL_LAND + " Trophy Hall");
+                    p.performCommand("land server " + plan.land() + " Trophy Hall");
                 } else {
                     say(p, "It is NOT protected, because BeanBank is not running.");
                 }
@@ -466,9 +468,10 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
                     say(sender, "The hall is not there.");
                     return;
                 }
-                Location middle = new Location(Hall.world(), Hall.X + 0.5, Hall.FLOOR, Hall.Z + 0.5);
+                Set<String> taken = hall.taken();
                 stands.removeIf(s -> {
-                    boolean inside = s.world.equals(Hall.WORLD) && s.base().distanceSquared(middle) < 49;
+                    boolean inside = s.world.equals(Hall.WORLD) && taken.contains(s.base().getBlockX() + " " + s.base().getBlockY() + " "
+                            + s.base().getBlockZ());
                     if (inside) {
                         s.despawn();
                     }
@@ -478,10 +481,9 @@ public final class TrophyHallPlugin extends JavaPlugin implements Listener {
                 saveData();
                 say(sender, "Put back " + hall.undo() + " blocks. To free the land as well, stand there and type /land remove.");
             } else {
-                say(sender, hall.built() ? "The trophy hall stands at " + Hall.X + " " + Hall.FLOOR + " " + Hall.Z
-                        + ". To take it away and put the land back: /trophies hall undo confirm"
-                        : "The trophy hall goes on the hill north of the spawn bridge, at " + Hall.X + " " + Hall.FLOOR + " " + Hall.Z
-                        + ". To build it: /trophies hall build confirm");
+                say(sender, hall.built() ? "The trophy hall is built. To take it away and put the land back: /trophies hall undo confirm"
+                        : hall.designed() ? "The trophy hall is not built yet. To build it: /trophies hall build confirm"
+                        : "There is no design yet: plugins/TrophyHall/hall.txt is missing.");
             }
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Trophy hall", e);
