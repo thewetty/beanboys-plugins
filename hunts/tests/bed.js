@@ -1,0 +1,17 @@
+const L=require('./lib'),{wait,check}=L;
+(async()=>{const r=await new L.Rcon().open();const q=async c=>(await r.send(c)).replace(/§./g,'').trim();
+let win=null,content={},log=[];const n='Bed'+Date.now()%100000;const c=await L.bedrock(n);
+c.on('text',p=>log.push(p.message||JSON.stringify(p)));c.on('container_open',p=>{win=p});c.on('container_close',p=>{win=null;if(p.server!==false)c.queue('container_close',{window_id:p.window_id,window_type:p.window_type,server:false})});c.on('inventory_content',p=>content[p.window_id]=p.input);c.on('inventory_slot',p=>{(content[p.window_id]=content[p.window_id]||[])[p.slot]=p.item});
+await wait(2500);const N=(await q('list')).match(new RegExp('(\\S*'+n+')'))[1];await q('gamemode survival '+N);let rid=-1;const cmd=x=>c.queue('command_request',{command:x,origin:{type:'player',uuid:'00000000-0000-0000-0000-000000000000',request_id:'',player_entity_id:0n},internal:false,version:'latest'});
+const click=async i=>{const it=(content[win.window_id]||[])[i];c.queue('item_stack_request',{requests:[{request_id:(rid-=2),actions:[{type_id:'take',count:1,source:{slot_type:{container_id:'container'},slot:i,stack_id:it?it.stack_id??0:0},destination:{slot_type:{container_id:'cursor'},slot:0,stack_id:0}}],custom_names:[],cause:-1}]});await wait(900)};
+const lv=async()=>+((await q(`data get entity ${N} SelectedItem.components."minecraft:enchantments"."minecraft:sharpness"`)).match(/: (\d+)$/)||[0,0])[1];
+await q('hunts shards '+N+' 12');await q(`item replace entity ${N} weapon.mainhand with netherite_sword[enchantments={sharpness:5}]`);await wait(600);cmd('/hunts upgrade');for(let i=0;i<30&&!win;i++)await wait(100);await wait(700);check('Bedrock: upgrade window opens',!!win);
+await click(0);check('Bedrock: click upgrades to VI',await lv()==6,await lv());for(let i=0;i<20&&!win;i++)await wait(100);await wait(500);if(win)await click(0);check('Bedrock: again to VII',await lv()==7,await lv());
+cmd('/hunts');await wait(500);check('Bedrock: shards told',/You have 0 shards/.test(log.join('|').replace(/§./g,'')),log.slice(-4).join('|'));
+await q(`item replace entity ${N} weapon.mainhand with air`);await q('hunts give '+N);await wait(800);const inv=(content.inventory||[]).filter(x=>x&&x.network_id);const nb=JSON.stringify(inv,(k,v)=>typeof v=='bigint'?String(v):v);check('Bedrock: compass arrives',/Hunter's Compass/.test(nb),nb.slice(0,200));
+const s0=(content.inventory||[]).findIndex(x=>x&&x.network_id&&/Hunter/.test(JSON.stringify(x,(k,v)=>typeof v=='bigint'?String(v):v)));const held=content.inventory[s0];
+const tips=()=>log.join('|').replace(/§./g,'');c.on('set_title',p=>log.push(p.text||''));
+c.queue('mob_equipment',{runtime_entity_id:BigInt(c.me||1),item:held,slot:s0,selected_slot:s0,window_id:'inventory'});await wait(300);
+c.queue('inventory_transaction',{transaction:{legacy:{legacy_request_id:0},transaction_type:'item_use',actions:[],transaction_data:{action_type:'click_air',trigger_type:'player_input',block_position:{x:0,y:0,z:0},face:255,hotbar_slot:s0,held_item:held,player_pos:{x:0,y:0,z:0},click_pos:{x:0,y:0,z:0},block_runtime_id:0,client_prediction:'success',client_cooldown_state:'off'}}});await wait(900);
+check('Bedrock: using the compass answers',/blocks to go|It points to/.test(tips()),log.slice(-3).join('|'));
+console.log(L.fails?L.fails+' FAILED':'ALL PASSED');process.exit()})().catch(e=>{console.log('ERR',e);process.exit(1)})

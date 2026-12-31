@@ -1,0 +1,18 @@
+name: Hunts
+version: 1.0.0
+main: net.thewetty.hunts.HuntsPlugin
+api-version: '26.3'
+description: Crew hunts in unexplored places, and gear beyond the normal limit
+softdepend: [BeanBank, BossNights]
+commands:
+  hunts:
+    description: Your hunts, your shards and gear upgrades
+    usage: /hunts [upgrade|compass|top]
+    permission: hunts.play
+permissions:
+  hunts.play:
+    description: Go on hunts and upgrade gear
+    default: true
+  hunts.admin:
+    description: Give compasses and shards, stop a hunt
+    default: op

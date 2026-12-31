@@ -1,0 +1,10 @@
+const L=require('./lib'),{wait,check}=L;
+(async()=>{const r=await new L.Rcon().open();const q=async c=>(await r.send(c)).replace(/§./g,'').trim();const N='M'+Date.now()%100000;
+const a=await L.java(N+'a'),b=await L.java(N+'b');b.quit();await wait(800);a.msgs=[];console.log(await q(`stubwin ${N}a ${N}b`));await wait(300);check('boss win: shards at once',a.msgs.some(m=>/You also win 2 shards/.test(m)));a.msgs=[];a.chat('/hunts');await wait(300);check('has 2',a.msgs.some(m=>/You have 2 shards/.test(m)));
+await q(`stubwin ${N}b`);const b2=await L.java(N+'b');await wait(4200);check('away: told on joining',b2.msgs.some(m=>/While you were away you won 4 shards/.test(m)),b2.msgs.join('|'));b2.msgs=[];b2.chat('/hunts');await wait(300);check('away: has 4',b2.msgs.some(m=>/You have 4 shards/.test(m)));
+b2.quit();await wait(700);const b3=await L.java(N+'b');await wait(4000);check('not paid twice',!b3.msgs.some(m=>/While you/.test(m)));b3.msgs=[];b3.chat('/hunts');await wait(300);check('still 4',b3.msgs.some(m=>/You have 4 shards/.test(m)));
+for(const c of['give '+N+'a','shards '+N+'a 100','danger '+N+'a 5','stop','reload','find']){b3.msgs=[];b3.chat('/hunts '+c);await wait(250);check('players may not: '+c.split(' ')[0],/You have 4 shards/.test(b3.msgs.join('|')),b3.msgs[0])}
+// an unknown dimension in the settings is skipped, a structure too
+const fs=require('fs'),f='/tmp/srv4/plugins/Hunts/config.yml',old=fs.readFileSync(f,'utf8');fs.writeFileSync(f,old.replace('places:\n','places:\n  sift:\n    dimension: minecraft:the_sift\n    nearest: 100\n    farthest: 900\n    structures: [minecraft:rift]\n    monsters: [minecraft:blub]\n').replace('  minecraft:sharpness: 3','  minecraft:sharpness: 3\n  minecraft:sifting: 2').replace(/(  - \{heavy: 80.*\n)/,'$1  - {heavy: 100, leader: 1500, monster: 120, crew: 3, shards: 7}\n'));
+let x=await q('hunts reload');check('dimension from the future is skipped, danger VI works',/3 dimensions, 6 danger/.test(x),x);fs.writeFileSync(f,old);console.log(await q('hunts reload'));
+console.log(L.fails?L.fails+' FAILED':'ALL PASSED');process.exit()})().catch(e=>{console.log('ERR',e);process.exit(1)})

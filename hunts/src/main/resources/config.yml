@@ -1,0 +1,81 @@
+# Hunts: crews follow a compass to a structure nobody has seen, choose a danger level and earn shards.
+# After editing, type "hunts reload" in the console. No restart needed.
+
+# ---- Where hunts happen --------------------------------------------------
+# One entry per dimension. A new dimension is one more entry here: its key, its structures and which monsters to use.
+# Structures, monsters or dimensions this server doesn't have are skipped and named in the log.
+# nearest and farthest: blocks from the middle of that dimension. Only land nobody has generated is used.
+places:
+  overworld:
+    dimension: minecraft:overworld
+    nearest: 1500
+    farthest: 6000
+    structures: [minecraft:trial_chambers, minecraft:pillager_outpost, minecraft:desert_pyramid, minecraft:jungle_pyramid,
+      nova_structures:illager_manor, nova_structures:illager_hideout, nova_structures:illager_barracks, nova_structures:lone_citadel,
+      nova_structures:catacomb, nova_structures:creeping_crypt, nova_structures:bunker]
+    monsters: [minecraft:zombie, minecraft:skeleton, minecraft:spider, minecraft:vindicator]
+    leader: minecraft:zombie
+    leader-name: The Gravekeeper
+  nether:
+    dimension: minecraft:the_nether
+    nearest: 600
+    farthest: 3000
+    structures: [minecraft:fortress, minecraft:bastion_remnant, nova_structures:nether_keep, nova_structures:piglin_donjon]
+    monsters: [minecraft:wither_skeleton, minecraft:skeleton, minecraft:zombified_piglin]
+    leader: minecraft:piglin_brute
+    leader-name: The Cinder Captain
+  end:
+    dimension: minecraft:the_end
+    nearest: 1500
+    farthest: 6000
+    structures: [minecraft:end_city, nova_structures:end_castle]
+    monsters: [minecraft:stray, minecraft:bogged, minecraft:endermite]
+    leader: minecraft:wither_skeleton
+    leader-name: The Last Gatekeeper
+
+# ---- Danger levels, in order. Add a line for a level above the last ------
+# heavy: the leader's heaviest hit before armor. Other hits are a share of it.
+# leader and monster: health with one player. crew: players needed to start.
+dangers:
+  - {heavy: 20, leader: 250,  monster: 24, crew: 1, shards: 1}
+  - {heavy: 35, leader: 400,  monster: 36, crew: 1, shards: 2}
+  - {heavy: 50, leader: 600,  monster: 50, crew: 2, shards: 3}
+  - {heavy: 65, leader: 850,  monster: 70, crew: 2, shards: 4}
+  - {heavy: 80, leader: 1200, monster: 95, crew: 2, shards: 5}
+leader-hit-share: 0.5
+monster-hit-share: 0.3
+# Health added for each player after the first.
+crew-health: 0.7
+waves: 3
+beans-per-danger: 50
+experience-per-danger: 100
+
+# ---- Finding compasses ----------------------------------------------------
+# Points add up to a hidden 100, so nobody is unlucky forever.
+points: {chest: 15, monster: 1}
+most-compasses: 2
+
+# ---- Gear -----------------------------------------------------------------
+shards-per-boss: 2
+# Inside hunts only: more damage for each weapon level above normal, less damage for each Protection level above normal, per piece.
+weapon-bonus: 0.15
+armor-bonus: 0.04
+# Shards for the first, second and third level above normal.
+costs: [4, 8, 16]
+# How many levels above normal each enchantment may go.
+upgrades:
+  minecraft:sharpness: 3
+  minecraft:smite: 3
+  minecraft:bane_of_arthropods: 3
+  minecraft:power: 3
+  minecraft:impaling: 3
+  minecraft:density: 3
+  minecraft:protection: 2
+  minecraft:fire_protection: 2
+  minecraft:blast_protection: 2
+  minecraft:projectile_protection: 2
+  minecraft:feather_falling: 2
+  minecraft:efficiency: 2
+  minecraft:unbreaking: 2
+  minecraft:looting: 1
+  minecraft:fortune: 1

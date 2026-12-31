@@ -1,0 +1,31 @@
+# The Hunts page of the server menu (BeanMenu). Without that plugin this file does nothing.
+sections:
+  hunts:
+    order: 21
+    plugin: Hunts
+    name: Hunts
+    icon: recovery_compass_00 recovery_compass_item
+    tip: What comes after the elytra
+    about:
+      - "Find a place nobody has seen, choose how dangerous it gets, and win shards for gear beyond the normal limit."
+    live: hunts
+    guide:
+      - "Hunter's Compasses turn up when you open old chests or fight monsters. Each one points to a place nobody has been to."
+      - "Fly there with friends, stand in the place, hold the compass and use it. Then choose the danger."
+      - "Danger 1 and 2 can be done alone. From 3 you need a crew of two. Beat a level to open the next."
+      - ""
+      - "Beat the waves, then the leader. When he raises his weapon, get away or block with a shield. While his guards stand, he is hard to hurt."
+      - "If you fall, you keep your items and come back, but the crew can only fall so many times."
+      - ""
+      - "Everyone who landed a hit wins shards. Beaten bosses give shards too. Shards can't be traded."
+      - "Shards take your gear past the normal limit, up to Sharpness 8 and Protection 6. In hunts those extra levels count for much more."
+    buttons:
+      - {label: "Upgrade my gear", icon: "netherite_upgrade_smithing_template", tip: "Hold the item first", run: "hunts upgrade"}
+      - {label: "I lost my compass", icon: "recovery_compass_00 recovery_compass_item", tip: "Gives you a new copy", show: "hunts compass"}
+      - {label: "Best crews", icon: "nether_star", show: "hunts top"}
+    tools-permission: hunts.admin
+    tools:
+      - {label: "Give a compass", icon: "recovery_compass_00 recovery_compass_item", show: "hunts give {player}"}
+      - {label: "How is it going?", icon: "spyglass", show: "hunts status"}
+      - {label: "Stop the hunt", icon: "barrier blocks/barrier", show: "hunts stop", confirm: "This ends every running hunt without rewards."}
+      - {label: "Reload settings", icon: "comparator", show: "hunts reload"}

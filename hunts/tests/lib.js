@@ -1,0 +1,30 @@
+// Test helpers: server console (rcon), simulated Java players, simulated Bedrock players
+const net=require('net')
+const wait=exports.wait=ms=>new Promise(r=>setTimeout(r,ms))
+exports.Rcon=class{constructor(){this.id=1;this.cb={};this.buf=Buffer.alloc(0)}
+ open(){return new Promise((ok,no)=>{this.s=net.connect(+(process.env.RP||25575),'127.0.0.1',async()=>{await this.send('test',3);ok(this)});this.s.on('error',no)
+  this.s.on('data',d=>{this.buf=Buffer.concat([this.buf,d]);while(this.buf.length>=4){const n=this.buf.readInt32LE(0);if(this.buf.length<n+4)break;const id=this.buf.readInt32LE(4),b=this.buf.slice(12,n+2).toString();this.buf=this.buf.slice(n+4);this.cb[id]&&this.cb[id](b)}})})}
+ send(c,t=2){const id=this.id++;const b=Buffer.from(c);const p=Buffer.alloc(b.length+14);p.writeInt32LE(b.length+10,0);p.writeInt32LE(id,4);p.writeInt32LE(t,8);b.copy(p,12);return new Promise(r=>{this.cb[id]=r;this.s.write(p)})}}
+exports.fails=0;exports.check=(n,ok,x='')=>{if(!ok)exports.fails++;console.log((ok?'PASS ':'FAIL ')+n+(x!==''?'  ['+(typeof x==='string'?x:JSON.stringify(x)).slice(0,300)+']':''))}
+exports.java=name=>new Promise((ok,no)=>{const mf=require('mineflayer');const b=mf.createBot({host:'127.0.0.1',port:+(process.env.GP||25565),username:name,version:'1.21.11',auth:'offline',respawn:false})
+ b.msgs=[];b.spawned=[];b.on('message',m=>b.msgs.push(m.toString()));b.on('error',e=>console.log(name,'err',e.message));b.on('kicked',r=>console.log(name,'kicked',JSON.stringify(r)))
+ b.packets={};b._client.on('packet',(d,m)=>{b.packets[m.name]=(b.packets[m.name]||0)+1})
+ b._client.on('spawn_entity',p=>b.spawned.push(p));b._client.on('add_resource_pack',p=>b._client.write('resource_pack_receive',{uuid:p.uuid,result:1}))
+ const up=()=>{if(b.health<=0)b._client.write('client_command',{actionId:0,payload:0})};b.up=up;b.on('death',()=>setTimeout(up,300))
+ b.once('spawn',()=>ok(b));setTimeout(()=>no(new Error('join timeout '+name)),20000)})
+exports.bedrock=(name,version='1.26.60')=>new Promise((ok,no)=>{const bedrock=require('bedrock-protocol')
+ const c=bedrock.createClient({host:'127.0.0.1',port:+(process.env.BP||19132),username:name,offline:true,version,transport:'raknet',raknetBackend:'raknet-native',skipPing:true,conLog:()=>{}})
+ c.ents=new Map();c.gone=[];c.tips=[];c.links=[];c.moves=[];c.players=new Map()
+ const S=v=>String(v)
+ c.on('start_game',p=>{c.me=S(p.runtime_entity_id);c.uid=S(p.entity_id)})
+ c.on('add_entity',p=>{const m={};for(const k of p.metadata)m[k.key]=k.value;c.ents.set(S(p.runtime_id),{id:S(p.runtime_id),uid:S(p.unique_id),type:p.entity_type,pos:p.position,yaw:p.yaw,head:p.head_yaw,meta:m,props:p.properties,links:p.links,at:Date.now()})})
+ c.on('add_player',p=>c.players.set(S(p.runtime_id??p.runtime_entity_id),p.username))
+ c.on('remove_entity',p=>{for(const[k,e]of c.ents)if(e.uid===S(p.entity_id_self)){c.gone.push(e);c.ents.delete(k)}})
+ c.on('set_entity_link',p=>{const l=p.link,e=[...c.ents.values()].find(e=>e.uid===S(l.rider_entity_id));c.links.push([S(l.ridden_entity_id),S(l.rider_entity_id),l.type]);if(e)e.on=l.type?S(l.ridden_entity_id):null})
+ c.on('set_entity_data',p=>{const e=c.ents.get(S(p.runtime_entity_id));if(e){for(const k of p.metadata)e.meta[k.key]=k.value;if(p.properties&&(p.properties.ints.length||p.properties.floats.length)){e.last=p.properties;(e.hist??=[]).push(p.properties)}}})
+ c.on('move_entity',p=>{const e=c.ents.get(S(p.runtime_entity_id));if(e){e.pos=p.position;e.rot=p.rotation;if(p.rotation){e.yaw=p.rotation.yaw;e.head=p.rotation.head_yaw};(e.moves??=[]).push(Date.now())}})
+ c.on('move_entity_delta',p=>{const e=c.ents.get(S(p.runtime_entity_id));if(e){e.pos={x:p.x??e.pos.x,y:p.y??e.pos.y,z:p.z??e.pos.z};if(p.rot_y!==undefined)e.yaw=p.rot_y*360/256;if(p.rot_z!==undefined)e.head=p.rot_z*360/256;(e.moves??=[]).push(Date.now());e.delta=1}})
+ c.on('text',p=>{if(p.type==='tip')c.tips.push(p.message)})
+ c.ours=()=>[...c.ents.values()].filter(e=>e.type.startsWith('beanboys:'));c.of=t=>c.ours().filter(e=>e.type==='beanboys:'+t)
+ for(const e of['disconnect','kick','error'])c.on(e,x=>{if(!c.done)console.log(name,e,String(x&&x.message||JSON.stringify(x)).slice(0,300));if(!c.ready)no(new Error('could not join'))})
+ c.on('spawn',()=>{c.ready=true;ok(c)});setTimeout(()=>no(new Error('join timeout '+name)),20000)})
