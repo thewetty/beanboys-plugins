@@ -23,8 +23,8 @@ effects-range: 48
 
 # The resource pack with the wings. Leave url empty to send nothing.
 resource-pack:
-  url: "https://raw.githubusercontent.com/thewetty/beanboys-plugins/1b886aee3fc5687938e38ce8d8406083fbff731f/rarewings/dist/RareWings-pack.zip"
-  sha1: "38157a2cc23456b075c3d28fb47cacb08756c8ae"
+  url: "https://raw.githubusercontent.com/thewetty/beanboys-plugins/5c241b2f3e9ed247a75b4a7694c5e61e279b2964/rarewings/dist/RareWings-pack.zip"
+  sha1: "c0a77d3d4f0bfb7464dc14dfcc2ee0f39197cafe"
   prompt: "Accept to see the rare wings on this server."
 
 flap:
