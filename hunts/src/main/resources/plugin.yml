@@ -1,5 +1,5 @@
 name: Hunts
-version: 1.0.0
+version: 1.1.0
 main: net.thewetty.hunts.HuntsPlugin
 api-version: '26.3'
 description: Crew hunts in unexplored places, and gear beyond the normal limit
@@ -8,6 +8,10 @@ commands:
   hunts:
     description: Your hunts, your shards and gear upgrades
     usage: /hunts [upgrade|compass|top]
+    permission: hunts.play
+  treasure:
+    description: Meteors, dragonballs and squamas
+    usage: /treasure [squamas]
     permission: hunts.play
 permissions:
   hunts.play:

@@ -15,7 +15,7 @@ Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one work
 - [BeanMenu](beanmenu/): one menu and guidebook for all of it, on Java and Bedrock
 - [NewYearParty](newyearparty/): countdown, harmless fireworks and a gift at midnight on New Year's Eve
 - [RareWings](rarewings/): glowing wings that take every boss and a lot of quests to earn
-- [Hunts](hunts/): crews take on unseen structures at five danger levels, and win shards for gear beyond the normal limit
+- [Hunts](hunts/): crews take on unseen structures at five danger levels, and win shards for gear beyond the normal limit; meteors, dragonballs and squamas
 - [LostExplorers](lostexplorers/): torn maps, ruins and a story to solve together. The story is left out of the source so nobody is spoiled
 
 ## DragonWings

@@ -1,0 +1,41 @@
+# Meteors, dragonballs and squamas. After editing, type "hunts reload" in the console. No restart needed.
+
+# ---- What they are worth ---------------------------------------------------
+# Beans for selling one. BeanBank is needed for this. 0 switches selling off.
+sell: {meteor: 15, dragonball: 600}
+# This many meteors can be melted into one dragonball. Keep this times sell.meteor at or above sell.dragonball, or melting makes beans out of nothing.
+meteors-for-dragonball: 40
+# Dragonballs for the first, second and third level above normal, instead of shards. 0: only shards.
+dragonballs: [1, 2, 0]
+# Up to the normal limit a level costs meteors: as many as the new level, times this.
+meteors-per-level: 1
+
+# ---- Where they come from --------------------------------------------------
+# Monsters: one in this many. Spawners, endermen and boss fights don't count, and at most one monster every 5 seconds does.
+# most: at most this many a day for each player.
+monsters:
+  meteor: {one-in: 60, most: 10}
+  dragonball: {one-in: 1500, most: 1}
+# Everyone who helped. dragonball: chance in percent, for hunts times the danger level. Meteors too.
+hunt: {meteors: 2, dragonball: 3}
+boss: {meteors: 2, dragonball: 10}
+
+# ---- Squamas ---------------------------------------------------------------
+# Golden sparks on the ground. Every day at this hour they all come back, at the same places. The first to step on one gets it.
+squamas:
+  world: minecraft:overworld
+  time-zone: America/New_York
+  hour: 18
+  places: 24
+  # Blocks from the world spawn, and from each other. Only land somebody has already explored is used.
+  nearest: 100
+  farthest: 2500
+  apart: 150
+  # For each player and day.
+  most: 6
+  # Chances in percent. Each squama already taken that day adds dragonball-more. What is left over is beans.
+  meteor: 35
+  dragonball: 1
+  dragonball-more: 0.5
+  # One of these, all equally likely.
+  beans: [10, 10, 10, 20, 20, 50]

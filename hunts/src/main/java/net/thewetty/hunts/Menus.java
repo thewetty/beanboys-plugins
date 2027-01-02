@@ -39,7 +39,7 @@ final class Menus implements Listener {
         }
     }
 
-    private static Window window(int size, String title) {
+    static Window window(int size, String title) {
         Window w = new Window();
         w.inventory = Bukkit.createInventory(w, size, Component.text(title));
         return w;
@@ -49,7 +49,7 @@ final class Menus implements Listener {
         return Component.text(text, colour).decoration(TextDecoration.ITALIC, false);
     }
 
-    private static ItemStack icon(Material m, int count, Component name, List<Component> lore) {
+    static ItemStack icon(Material m, int count, Component name, List<Component> lore) {
         ItemStack s = new ItemStack(m, count);
         s.editMeta(meta -> {
             meta.displayName(name);
@@ -89,51 +89,78 @@ final class Menus implements Listener {
         return n + (n == 1 ? " shard" : " shards");
     }
 
+    /** Meteors up to the normal limit. Above it shards, or dragonballs for the first steps (the row below). */
     void upgrade(Player p) {
         ItemStack held = p.getInventory().getItemInMainHand();
+        Treasure t = plugin.treasure;
         int have = plugin.store.shards(p);
+        int meteors = t.count(p, Treasure.Kind.METEOR);
+        int balls = t.count(p, Treasure.Kind.DRAGONBALL);
         Map<Enchantment, Integer> on = held.isEmpty() || held.getType() == Material.ENCHANTED_BOOK ? Map.of() : held.getEnchantments();
-        List<Enchantment> can = plugin.gear.limits.keySet().stream().filter(on::containsKey).toList();
+        List<Enchantment> can = new ArrayList<>(plugin.gear.limits.keySet().stream().filter(on::containsKey).toList());
+        // Those that stop at the normal limit, such as Thorns.
+        on.forEach((e, level) -> {
+            if (!can.contains(e) && level < e.getMaxLevel()) {
+                can.add(e);
+            }
+        });
         if (can.isEmpty()) {
-            p.sendMessage(plain("You have " + shards(have) + ". Hold an enchanted sword, bow, tool or piece of armor, then try again.", NamedTextColor.YELLOW));
+            p.sendMessage(plain("You have " + shards(have) + ", " + Treasure.Kind.METEOR.count(meteors) + " and " + Treasure.Kind.DRAGONBALL.count(balls)
+                    + ". Hold an enchanted sword, bow, tool or piece of armor, then try again.", NamedTextColor.YELLOW));
             return;
         }
-        Window w = window(9, "Upgrade (" + shards(have) + ")");
+        Window w = window(18, "Upgrade (" + shards(have) + ")");
         ItemStack before = held.clone();
         for (int i = 0; i < Math.min(9, can.size()); i++) {
             Enchantment e = can.get(i);
             int level = on.get(e);
+            if (level < e.getMaxLevel()) {
+                int n = t.meteors(level);
+                step(w, i, Material.ENCHANTED_BOOK, e, level, "Costs " + Treasure.Kind.METEOR.count(n) + ". You have " + meteors + ".", meteors >= n,
+                        who -> buy(who, before, e, level, () -> t.count(who, Treasure.Kind.METEOR) >= n, () -> t.take(who, Treasure.Kind.METEOR, n)));
+                continue;
+            }
             int price = plugin.gear.price(e, level);
-            Component name = (price > 0 ? e.displayName(level).append(Component.text(" > ")).append(e.displayName(level + 1)) : e.displayName(level))
-                    .color(price > 0 && price <= have ? NamedTextColor.GOLD : NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false);
-            Component line = price == 0 ? plain("Bring it to the normal limit first.", NamedTextColor.RED) : price < 0 ? plain("As high as it goes.", NamedTextColor.GREEN)
-                    : plain("Costs " + shards(price) + (price > have ? ". You have " + have + "." : "."), price > have ? NamedTextColor.RED : NamedTextColor.GRAY);
-            w.inventory.setItem(i, icon(price > 0 ? Material.ENCHANTED_BOOK : Material.BOOK, 1, name, List.of(line)));
-            if (price > 0) {
-                w.buttons.put(i, who -> buy(who, before, e, level, price));
+            if (price < 0) {
+                w.inventory.setItem(i, icon(Material.BOOK, 1, e.displayName(level).color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
+                        List.of(plain("As high as it goes.", NamedTextColor.GREEN))));
+                continue;
+            }
+            step(w, i, Material.ENCHANTED_BOOK, e, level, "Costs " + shards(price) + ". You have " + have + ".", have >= price,
+                    who -> buy(who, before, e, level, () -> plugin.store.shards(who) >= price, () -> plugin.store.setShards(who, plugin.store.shards(who) - price)));
+            int n = t.balls(level - e.getMaxLevel());
+            if (n > 0) {
+                step(w, i + 9, Treasure.Kind.DRAGONBALL.look, e, level, "Or pay " + Treasure.Kind.DRAGONBALL.count(n) + ". You have " + balls + ".", balls >= n,
+                        who -> buy(who, before, e, level, () -> t.count(who, Treasure.Kind.DRAGONBALL) >= n, () -> t.take(who, Treasure.Kind.DRAGONBALL, n)));
             }
         }
         p.openInventory(w.inventory);
     }
 
-    private void buy(Player p, ItemStack before, Enchantment e, int level, int price) {
+    private static void step(Window w, int slot, Material look, Enchantment e, int level, String cost, boolean enough, Consumer<Player> does) {
+        Component name = e.displayName(level).append(Component.text(" > ")).append(e.displayName(level + 1))
+                .color(enough ? NamedTextColor.GOLD : NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false);
+        w.inventory.setItem(slot, icon(look, 1, name, List.of(plain(cost, enough ? NamedTextColor.GRAY : NamedTextColor.RED))));
+        w.buttons.put(slot, does);
+    }
+
+    private void buy(Player p, ItemStack before, Enchantment e, int level, java.util.function.BooleanSupplier enough, Runnable pay) {
         ItemStack held = p.getInventory().getItemInMainHand();
-        int have = plugin.store.shards(p);
-        // Ask again at the last moment: the item or the shards may have changed while the window was open.
+        // Ask again at the last moment: the item or what pays for it may have changed while the window was open.
         if (!held.equals(before) || held.getAmount() != 1 || held.getEnchantmentLevel(e) != level) {
             p.closeInventory();
             p.sendMessage(plain("Hold just the one item you want to upgrade.", NamedTextColor.RED));
             return;
         }
-        if (have < price) {
+        if (!enough.getAsBoolean()) {
             p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1, 0.7f);
             return;
         }
-        plugin.store.setShards(p, have - price);
+        pay.run();
         Gear.set(held, e, level + 1);
         p.getInventory().setItemInMainHand(held);
         p.playSound(p, Sound.BLOCK_SMITHING_TABLE_USE, 1, 1);
-        p.sendMessage(plain("Upgraded to ", NamedTextColor.GREEN).append(e.displayName(level + 1).color(NamedTextColor.GOLD)).append(Component.text(". " + shards(have - price) + " left.")));
+        p.sendMessage(plain("Upgraded to ", NamedTextColor.GREEN).append(e.displayName(level + 1).color(NamedTextColor.GOLD)).append(Component.text(".")));
         upgrade(p);
     }
 

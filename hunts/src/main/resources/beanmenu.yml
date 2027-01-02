@@ -18,6 +18,7 @@ sections:
       - "If you fall, you keep your items and come back, but the crew can only fall so many times."
       - ""
       - "Everyone who landed a hit wins shards. Beaten bosses give shards too. Shards can't be traded."
+      - "Dragonballs can pay for the first steps instead of shards. See Treasure."
       - "Shards take your gear past the normal limit, up to Sharpness 8 and Protection 6. In hunts those extra levels count for much more."
     buttons:
       - {label: "Upgrade my gear", icon: "netherite_upgrade_smithing_template", tip: "Hold the item first", run: "hunts upgrade"}
@@ -29,3 +30,30 @@ sections:
       - {label: "How is it going?", icon: "spyglass", show: "hunts status"}
       - {label: "Stop the hunt", icon: "barrier blocks/barrier", show: "hunts stop", confirm: "This ends every running hunt without rewards."}
       - {label: "Reload settings", icon: "comparator", show: "hunts reload"}
+  treasure:
+    order: 22
+    plugin: Hunts
+    name: Treasure
+    icon: fire_charge fireball
+    tip: Meteors, dragonballs and squamas
+    about:
+      - "Find meteors and dragonballs, then sell them for beans, trade them, or spend them on your gear."
+    guide:
+      - "Meteors drop from monsters now and then. Hunts and bosses give them too. Dragonballs are much rarer."
+      - "Meteors raise the enchantments your gear already has, up to the normal limit. Level 5 costs 5 meteors, and it always works."
+      - "Dragonballs go past the normal limit: 1 for the first step, 2 for the second. The third takes shards from hunts."
+      - ""
+      - "Sell them for beans: 15 for a meteor, 600 for a dragonball. 40 meteors melt into 1 dragonball. They also work with /trade and the market."
+      - ""
+      - "Squamas are golden sparks on the ground. Step on one for beans, a meteor or, with luck, a dragonball."
+      - "They come back every day at 6 PM Eastern, always at the same places, so remember where you found one. First come, first served, 6 a day each."
+    buttons:
+      - {label: "Open treasure", icon: "fire_charge fireball", tip: "Sell or melt", run: "treasure"}
+      - {label: "Upgrade my gear", icon: "netherite_upgrade_smithing_template", tip: "Hold the item first", run: "hunts upgrade"}
+      - {label: "Nearest squama", icon: "gold_nugget", show: "treasure squamas"}
+    tools-permission: hunts.admin
+    tools:
+      - {label: "Give a meteor", icon: "fire_charge fireball", show: "treasure give {player} meteor"}
+      - {label: "Give a dragonball", icon: "magma_cream", show: "treasure give {player} dragonball"}
+      - {label: "Squama places", icon: "filled_map map_filled", show: "treasure places"}
+      - {label: "Bring squamas back", icon: "clock_00 clock_item", show: "treasure again"}

@@ -62,6 +62,7 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
     Gear gear;
     Sites finder;
     Menus menus;
+    Treasure treasure;
     List<Place> places = List.of();
     List<Hunt.Danger> dangers = List.of();
     final Set<Hunt> hunts = new HashSet<>();
@@ -78,13 +79,17 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
         gear = new Gear(this);
         finder = new Sites(this);
         menus = new Menus(this);
+        treasure = new Treasure(this);
+        getDataFolder().mkdirs();
         read();
-        for (Listener l : List.of(this, gear, menus)) {
+        getCommand("treasure").setExecutor(treasure);
+        for (Listener l : List.of(this, gear, menus, treasure)) {
             getServer().getPluginManager().registerEvents(l, this);
         }
         listenToBosses();
         Bukkit.getWorlds().forEach(w -> w.getEntities().stream().filter(e -> e.getScoreboardTags().contains(TAG)).forEach(Entity::remove));
         Bukkit.getScheduler().runTaskTimer(this, () -> List.copyOf(hunts).forEach(Hunt::tick), 1, 1);
+        Bukkit.getScheduler().runTaskTimer(this, () -> treasure.squamas.tick(), 10, 10);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             List.copyOf(hunts).forEach(Hunt::second);
             if (++seconds % 5 == 0) {
@@ -105,6 +110,7 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
         reloadConfig();
         places = Place.read(this);
         gear.read();
+        treasure.read();
         List<Hunt.Danger> list = new ArrayList<>();
         for (Map<?, ?> m : getConfig().getMapList("dangers")) {
             list.add(new Hunt.Danger(list.size() + 1, num(m, "heavy"), num(m, "leader"), num(m, "monster"), (int) num(m, "crew"), (int) num(m, "shards")));
@@ -151,6 +157,7 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
                         store.pay((UUID) id, p, n, 0);
                         if (p != null) {
                             p.sendMessage(Menus.plain("You also win " + Menus.shards(n) + " for your gear: /hunts upgrade", NamedTextColor.LIGHT_PURPLE));
+                            treasure.spoils(p, "boss", 1);
                         }
                     }
                 } catch (ReflectiveOperationException x) {
@@ -196,7 +203,7 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
                 : s.getItemMeta().getPersistentDataContainer().get(siteKey, PersistentDataType.STRING);
     }
 
-    private static void hand(Player p, ItemStack s) {
+    static void hand(Player p, ItemStack s) {
         p.getInventory().addItem(s).values().forEach(rest -> p.getWorld().dropItem(p.getLocation(), rest).setOwner(p.getUniqueId()));
     }
 
@@ -240,13 +247,17 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onKill(EntityDeathEvent e) {
         Player p = e.getEntity().getKiller();
-        if (p == null || !(e.getEntity() instanceof Enemy) || e.getEntity() instanceof Enderman || e.getEntity().fromMobSpawner() || e.getEntity().getScoreboardTags().contains(TAG)) {
+        if (p == null || !(e.getEntity() instanceof Enemy) || e.getEntity() instanceof Enderman || e.getEntity().fromMobSpawner()
+                || e.getEntity().getScoreboardTags().stream().anyMatch(t -> t.equals(TAG) || t.startsWith("bossnights_"))) {
             return;
         }
         long now = System.currentTimeMillis();
         if (now - lastMonster.getOrDefault(p.getUniqueId(), 0L) >= 5000) {
             lastMonster.put(p.getUniqueId(), now);
             search(p, "monster");
+            if (Hunt.fights(p) && p.hasPermission("hunts.play")) {
+                treasure.monster(p, e.getEntity().getLocation());
+            }
         }
     }
 
@@ -475,6 +486,7 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
                 p.showTitle(Title.title(Component.text("Hunt won", NamedTextColor.GOLD), Component.text("+" + Menus.shards(h.danger.shards()), NamedTextColor.LIGHT_PURPLE)));
                 p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
                 p.sendMessage(Menus.plain("You have " + Menus.shards(store.shards(p)) + ". Hold your gear and type /hunts upgrade", NamedTextColor.LIGHT_PURPLE));
+                treasure.spoils(p, "hunt", h.danger.level());
                 for (int i = 0; i < p.getInventory().getSize(); i++) {
                     if (h.site.id.equals(siteOf(p.getInventory().getItem(i)))) {
                         p.getInventory().setItem(i, null);
