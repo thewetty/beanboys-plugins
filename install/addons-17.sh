@@ -12,7 +12,7 @@
 # Prints ADD-ONS INSTALLED, or NOT INSTALLED with the reason.
 P=${PAPER_DIR:-/home/minecraft_server/minecraft/paper}
 JAVA_START=${JAVA_START:-"java -Xms6G -Xmx12G -jar paper.jar --nogui"}
-PIN=8f41b7911b503714be6ecb8ec669df7a358b515a
+PIN=90d64c98103d0bb5177440890eb16ac86cc47d9c
 U=${ADDONS_URL:-https://raw.githubusercontent.com/thewetty/beanboys-plugins/$PIN}
 # plugin-version, folder in the repository, SHA-256
 WANT="

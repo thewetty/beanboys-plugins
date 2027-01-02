@@ -13,7 +13,7 @@ let w=await open('/treasure');check('window opens',!!w);const b0=await bal();awa
 await click(11);check('sold all',await bal()==b0+45&&await num('meteor')==0,await bal());await click(11);await click(10);await click(13);await click(15);check('nothing to sell: no beans',await bal()==b0+45);
 close();await q(`treasure give ${N} meteor 79`);w=await open('/treasure');await click(13);check('40 melt into 1',await num('meteor')==39&&await num('dragonball')==1);await click(13);check('39 do not',await num('meteor')==39&&await num('dragonball')==1);
 await click(15);check('dragonball sold for 600',await bal()==b0+645&&await num('dragonball')==0,await bal());close();
-await a.clickWindow; // gear
+// gear
 await q(`clear ${N}`);await q(`item replace entity ${N} weapon.mainhand with netherite_sword[enchantments={sharpness:3,sweeping_edge:2,mending:1}]`);await q(`treasure give ${N} meteor 12`);await q(`treasure give ${N} dragonball 4`);a.setQuickBarSlot(0);await wait(200);
 w=await open('/hunts upgrade');await click(0);check('IV for 4',await lv('sharpness')==4&&await num('meteor')==8);await click(0);check('V for 5',await lv('sharpness')==5&&await num('meteor')==3);
 await click(1);check('Sweeping Edge III for 3',await lv('sweeping_edge')==3&&await num('meteor')==0);
@@ -26,10 +26,9 @@ check('no fire',/failed/i.test(await q('execute if block 5 201 4 fire'))&&await 
 await q('setblock 2 201 4 dispenser[facing=up]');await q(`item replace block 2 201 4 container.0 from entity ${N} hotbar.0`);await q('setblock 2 201 5 redstone_block');await wait(500);check('dispenser keeps it',/count: 5|has the following/.test(await q('data get block 2 201 4 Items')),await q('data get block 2 201 4 Items[0].count'));
 // 2x2 crafting: magma block from 4 dragonballs
 await q(`clear ${N}`);await q(`treasure give ${N} dragonball 4`);await wait(300);await a.clickWindow(36,0,0);for(const s of[1,2,3,4])await a.clickWindow(s,1,0);await wait(400);check('no crafting with dragonballs',!a.inventory.slots[0],a.inventory.slots[0]&&a.inventory.slots[0].name);for(const s of[1,2,3,4])await a.clickWindow(s,0,1);await wait(200);
-// market keeps it a meteor
-// monsters
+// monsters (how many pay: grinders.js)
 await q(`clear ${N}`);a.msgs=[];for(let i=0;i<3;i++){await q(`execute at ${N} run summon zombie ~1 ~ ~ {Tags:["zz"],NoAI:1b,IsBaby:0b,CustomName:"z"}`);await q(`damage @e[tag=zz,limit=1] 100 player_attack by ${N}`);await wait(i<1?200:5200)}
-await wait(800);check('meteors drop from monsters, one per 5 s',await num('meteor')==2||await num('meteor')==3,await num('meteor'));check('at most 1 dragonball a day',await num('dragonball')<=1,await num('dragonball'));
+await wait(800);check('at most 1 dragonball a day',await num('dragonball')<=1,await num('dragonball'));
 await q(`execute at ${N} run summon zombie ~1 ~ ~ {Tags:["zz","bossnights_x"],NoAI:1b}`);const m0=await num('meteor');await wait(5000);await q(`damage @e[tag=zz,limit=1] 100 player_attack by ${N}`);await wait(900);check('not from boss fights',await num('meteor')==m0);
 // squamas
 const pl=(await q('treasure places')).match(/-?\d+ -?\d+ -?\d+(?! of)/g)||[];console.log(pl);check('places found',pl.length==8,pl.length);
