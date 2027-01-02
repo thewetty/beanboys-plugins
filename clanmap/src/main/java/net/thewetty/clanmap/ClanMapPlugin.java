@@ -306,6 +306,7 @@ public final class ClanMapPlugin extends JavaPlugin implements Listener, PluginM
     private void point(Player p, View v) {
         String name;
         Location to;
+        String when = "";
         if (v.finding instanceof UUID id) {
             Player mate = Bukkit.getPlayer(id);
             if (mate == null || !mates(p).contains(mate)) {
@@ -318,13 +319,20 @@ public final class ClanMapPlugin extends JavaPlugin implements Listener, PluginM
         } else if (boss != null) {
             name = boss.name();
             to = boss.at();
+            when = boss.when();
         } else {
             v.finding = null;
             p.sendActionBar(Component.text("The boss is gone.", NamedTextColor.GRAY));
             return;
         }
         p.sendActionBar(Component.text(name + " ", NamedTextColor.LIGHT_PURPLE)
-                .append(Component.text(where(p.getLocation(), to), NamedTextColor.WHITE)));
+                .append(Component.text(where(p.getLocation(), to, when), NamedTextColor.WHITE)));
+    }
+
+    /** With a "when", he isn't there yet, and the words must say so. */
+    static String where(Location from, Location to, String when) {
+        String way = where(from, to);
+        return when.isEmpty() ? way : way.replace("is right here", "will spawn right here").replace("is in ", "will spawn in ") + " (" + when + ")";
     }
 
     static String where(Location from, Location to) {

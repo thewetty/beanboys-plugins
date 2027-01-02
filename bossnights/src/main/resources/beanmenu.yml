@@ -11,10 +11,11 @@ sections:
     live: "@boss"
     guide:
       - "Boss nights start by themselves. Everyone is told where and when, so there is time to get there."
+      - "A bar at the top of your screen counts down and shows the way. He appears at zero, if two of you are at the spot. One is enough after three more minutes."
       - "Every boss has a puzzle. Until you solve it, your hits barely scratch him. Solve it and his bar turns yellow: that is when to strike."
       - "The line above your hotbar tells you what to do. Rupert's notes tell you more about each boss."
       - ""
-      - "The fight never breaks blocks, and if you die in it you keep your items and levels."
+      - "Night falls when the boss appears, and stays until the fight is over. The fight never breaks blocks, and if you die in it you keep your items and levels."
       - ""
       - "When the boss is beaten, the prizes are shared out:"
       - "The last hit wins a tiny version of the boss. If you have that one already, it goes to a fighter who doesn't."

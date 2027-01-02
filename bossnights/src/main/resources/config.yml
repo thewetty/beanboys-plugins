@@ -71,8 +71,9 @@ beanboy:
 # Players who die in the arena during the fight, or within 30 seconds after it, keep their items and levels.
 keep-items-on-death: true
 
-# Players inside see a dusk sky. World time does not change.
-dusk-sky: true
+# Night falls when the boss appears and stays until the fight is over, for players within four times the arena radius.
+# World time does not change, so days, beds and players elsewhere are not affected.
+night-sky: true
 
 # Everyone who hit the boss gets a trophy and this much experience.
 reward:
@@ -115,6 +116,8 @@ schedule:
   # Two more work here and with /bossnight start: hush and weepington.
   # Everyone gets the coordinates this long before the start, and again at 5 minutes and 1 minute.
   warning-minutes: 15
+  # From then on a bar at the top of everyone's screen counts down and shows the way, and the place itself says who will spawn there.
+  countdown: true
   # Skipped if fewer players than this are online before the start.
   minimum-players: 2
   # The boss waits this long for someone to arrive, then goes home.

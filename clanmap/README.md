@@ -1,4 +1,4 @@
-# ClanMap 1.0.0
+# ClanMap 1.0.1
 Shows the boss and your online clanmates on Xaero's Minimap and World Map (Paper 26.3, no resource pack).
 Clans come from BeanBank 1.0.0, the boss from BossNights 1.1.0 or newer (`bossOnMap()`). Either may be missing: that part is just left out.
 
@@ -17,5 +17,5 @@ Clans come from BeanBank 1.0.0, the boss from BossNights 1.1.0 or newer (`bossOn
 
 BeanBoys-Map.mrpack: Minecraft 26.3, Fabric 0.20.1, Fabric API 0.170.0, Xaero's Minimap 26.6.3, Xaero's World Map 1.47.3. It holds links to Modrinth, not the mods.
 
-Undo: with Minecraft stopped, remove `plugins/ClanMap-*.jar`. Keep `plugins/ClanMap`: its `map-id` ties everyone's explored map to the server.
+Undo: with Minecraft stopped, remove `plugins/ClanMap-*.jar` and `plugins/ClanMap`.
 Build: `mvn package` with Java 25.

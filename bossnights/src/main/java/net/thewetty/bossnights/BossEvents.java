@@ -34,6 +34,10 @@ import org.bukkit.event.player.PlayerJoinEvent;
 /** Boss nights that start by themselves, at a random open place in the wild. */
 final class BossEvents implements Listener {
     private static final long MINUTE = 60_000L;
+    /** How far above or below the place still counts as being there. */
+    static final int HEIGHT = 24;
+    /** One player who came alone gets to fight after this. */
+    private static final long PATIENCE = 3 * MINUTE;
 
     private final BossNightsPlugin plugin;
     private final File file;
@@ -49,6 +53,9 @@ final class BossEvents implements Listener {
     /** Counts up, so a search that was called off can't come back with a place. */
     private int search;
     private int warned;
+    /** When people were told, so the bar starts out full. */
+    private long toldAt;
+    private final Countdown countdown = new Countdown();
 
     BossEvents(BossNightsPlugin plugin) {
         this.plugin = plugin;
@@ -164,11 +171,21 @@ final class BossEvents implements Listener {
                 giveUp("Skipped the boss night: fewer than " + minimumPlayers() + " players online.");
             } else if (!scheduled || online >= minimumPlayers()) {
                 announced = true;
+                toldAt = now;
                 warned = minutesLeft(now);
                 save();
                 announce(Bukkit.getOnlinePlayers());
             }
             return;
+        }
+        long here = Bukkit.getOnlinePlayers().stream().filter(p -> isHere(p)).count();
+        // Give the others a few minutes to arrive before one player has to do it alone.
+        long wanted = now < startsAt + PATIENCE ? Math.min(online, minimumPlayers()) : 1;
+        if (config().getBoolean("schedule.countdown") && plugin.fight() == null) {
+            countdown.tick(new Countdown.Plan(kind, spot, radius(), startsAt, startsAt - toldAt, startsAt + waitMillis(),
+                    (int) Math.max(0, wanted - here), startsAt + PATIENCE), now);
+        } else {
+            countdown.hide();
         }
         if (now < startsAt) {
             int left = minutesLeft(now);
@@ -188,9 +205,7 @@ final class BossEvents implements Listener {
             giveUp(null);
             return;
         }
-        long here = Bukkit.getOnlinePlayers().stream().filter(p -> isHere(p)).count();
-        // Give the others a few minutes to arrive before one player has to do it alone.
-        if (here == 0 || (here < Math.min(online, minimumPlayers()) && now < startsAt + 3 * MINUTE) || plugin.fight() != null) {
+        if (here == 0 || here < wanted || plugin.fight() != null) {
             return;
         }
         if (spot.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
@@ -224,10 +239,13 @@ final class BossEvents implements Listener {
     }
 
     private boolean isHere(Player p) {
-        double radius = Math.clamp(config().getDouble("arena-radius", 32), 16, 64);
         return !p.isDead() && p.getGameMode() != org.bukkit.GameMode.SPECTATOR && p.getWorld() == spot.getWorld()
-                && Math.abs(p.getY() - spot.getY()) < 24
-                && Math.hypot(p.getX() - spot.getX(), p.getZ() - spot.getZ()) <= radius;
+                && Math.abs(p.getY() - spot.getY()) < HEIGHT
+                && Math.hypot(p.getX() - spot.getX(), p.getZ() - spot.getZ()) <= radius();
+    }
+
+    private double radius() {
+        return Math.clamp(config().getDouble("arena-radius", 32), 16, 64);
     }
 
     // ---- planning -----------------------------------------------------------
@@ -306,6 +324,7 @@ final class BossEvents implements Listener {
         } else {
             state.set("boss-before", state.getString("last-boss"));
         }
+        countdown.hide();
         search++;
         kind = null;
         spot = null;
@@ -328,21 +347,22 @@ final class BossEvents implements Listener {
                 .append(Component.text(left <= 0 ? " is waiting at " : " appears in " + minutes(left) + " at ", NamedTextColor.WHITE))
                 .append(Component.text(place(), NamedTextColor.YELLOW));
         for (Player p : to) {
-            p.sendMessage(line.append(Component.text(" " + way(p), NamedTextColor.GRAY)));
+            p.sendMessage(line.append(Component.text(" (" + way(p, spot) + (p.getWorld() == spot.getWorld() ? " of you)" : ")"), NamedTextColor.GRAY)));
             p.playSound(p.getLocation(), Sound.BLOCK_BELL_USE, SoundCategory.HOSTILE, 1f, 0.7f);
         }
         plugin.getLogger().info("Told players: " + kind.title + " at " + place() + ".");
     }
 
-    private String way(Player p) {
+    /** "640 blocks northeast", or the world if that is another one. */
+    static String way(Player p, Location spot) {
         if (p.getWorld() != spot.getWorld()) {
-            return "(in the Overworld)";
+            return "in the Overworld";
         }
         double dx = spot.getX() - p.getX();
         double dz = spot.getZ() - p.getZ();
         String[] names = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
         int i = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45), 8);
-        return "(" + Math.round(Math.hypot(dx, dz)) + " blocks " + names[i] + " of you)";
+        return Math.round(Math.hypot(dx, dz)) + " blocks " + names[i];
     }
 
     @EventHandler
@@ -384,6 +404,7 @@ final class BossEvents implements Listener {
         scheduled = state.getBoolean("pending.scheduled");
         announced = state.getBoolean("pending.announced");
         warned = minutesLeft(System.currentTimeMillis());
+        toldAt = Math.min(System.currentTimeMillis(), startsAt - warningMillis());
         spot = new Location(world, state.getInt("pending.x") + 0.5, state.getInt("pending.y"), state.getInt("pending.z") + 0.5);
     }
 
@@ -393,5 +414,10 @@ final class BossEvents implements Listener {
         } catch (IOException ex) {
             plugin.getLogger().log(Level.WARNING, "Could not save " + file.getName(), ex);
         }
+    }
+
+    /** The plugin is being switched off. The plan itself stays saved. */
+    void close() {
+        countdown.hide();
     }
 }

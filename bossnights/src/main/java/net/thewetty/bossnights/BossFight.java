@@ -66,6 +66,8 @@ final class BossFight {
     final Component name;
     final BossBar bar;
     final Set<UUID> audience = new HashSet<>();
+    /** From the moment the boss appears until he is beaten. */
+    private Night night;
     final Map<UUID, Double> damageBy = new HashMap<>();
     final Map<UUID, String> names = new HashMap<>();
     private UUID lastHitter;
@@ -200,6 +202,9 @@ final class BossFight {
             countdown();
             return;
         }
+        if (night != null) {
+            night.tick();
+        }
         if (restTicks > 0) {
             rest();
             return;
@@ -261,9 +266,6 @@ final class BossFight {
             boolean inside = inArena(p.getLocation());
             if (inside && audience.add(p.getUniqueId())) {
                 p.showBossBar(bar);
-                if (config.getBoolean("dusk-sky", true) && world.getEnvironment() == World.Environment.NORMAL) {
-                    p.setPlayerTime(kind == Kind.HOLLOW ? 12600 : 12000, false);
-                }
             } else if (!inside && audience.remove(p.getUniqueId())) {
                 release(p);
             }
@@ -272,10 +274,12 @@ final class BossFight {
 
     void release(Player p) {
         p.hideBossBar(bar);
-        p.resetPlayerTime();
     }
 
     void forget(Player p) {
+        if (night != null) {
+            night.forget(p);
+        }
         if (audience.remove(p.getUniqueId())) {
             release(p);
         }
@@ -342,6 +346,10 @@ final class BossFight {
         int total = 20 * Math.clamp(config.getInt("countdown-seconds", 30), 3, 600);
         int left = total - age;
         bar.progress(Math.clamp((float) age / total, 0f, 1f));
+        if (age % 20 == 1) {
+            bar.name(name.append(Component.text(" will spawn here in " + Countdown.clock(Math.max(0, left) * 50L), NamedTextColor.WHITE)
+                    .decoration(TextDecoration.BOLD, false)));
+        }
         if (age % 4 == 0) {
             double turn = age * 0.05;
             for (int i = 0; i < 5; i++) {
@@ -382,6 +390,7 @@ final class BossFight {
             giveUp("Something stopped the boss from appearing here.");
             return;
         }
+        bar.name(name);
         boss.setHealth(maxHealth());
         // Everyone's hits count, even at the same moment.
         boss.setMaximumNoDamageTicks(0);
@@ -392,6 +401,9 @@ final class BossFight {
         movement.nextSwing = age + 60;
         nextAttack = age + 80;
         busyUntil = age + 30;
+        if (config.getBoolean("night-sky", true)) {
+            night = new Night(centre, radius * 4);
+        }
         world.strikeLightningEffect(centre);
         burst(centre, 120);
         sound(centre, kind == Kind.HOLLOW ? Sound.ENTITY_WITHER_SPAWN : kind.voice, kind.voicePitch);
@@ -1675,6 +1687,7 @@ final class BossFight {
     /** The pet sits down, pleased with himself, before he goes. */
     void settleDown() {
         restTicks = 1;
+        dawn();
         clearEffects();
         look.remove();
         leaveHelper();
@@ -1684,6 +1697,13 @@ final class BossFight {
         boss.setVelocity(new Vector());
         Bodies.sit(boss);
         sound(boss.getLocation(), kind == Kind.SHADOW ? Sound.ENTITY_WOLF_PANT : Sound.ENTITY_CAT_PURR, 0.7f);
+    }
+
+    private void dawn() {
+        if (night != null) {
+            night.end();
+            night = null;
+        }
     }
 
     void rest() {
@@ -1756,6 +1776,7 @@ final class BossFight {
         }
         over = true;
         endedAt = Bukkit.getCurrentTick();
+        dawn();
         leaveHelper();
         clearEffects();
         if (look != null) {

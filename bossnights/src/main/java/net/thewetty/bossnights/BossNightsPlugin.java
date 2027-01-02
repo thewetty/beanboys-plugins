@@ -65,6 +65,9 @@ public final class BossNightsPlugin extends JavaPlugin {
         if (companions != null) {
             companions.removeAll();
         }
+        if (events != null) {
+            events.close();
+        }
         if (fight != null) {
             fight.end();
             fight = null;

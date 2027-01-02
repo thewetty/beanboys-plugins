@@ -11,7 +11,14 @@ import org.bukkit.plugin.Plugin;
 /** Reads the clans from BeanBank and the boss from BossNights. Either one may be missing or an older version. */
 final class Others {
 
-    record Boss(String id, String name, Location at) {}
+    record Boss(String id, String name, Location at, boolean risen, long startsAt) {
+
+        /** For example "starts in 4:32". Empty once he is there. */
+        String when() {
+            long left = Math.ceilDiv(startsAt - System.currentTimeMillis(), 1000L);
+            return risen ? "" : left > 0 ? "starts in " + left / 60 + ":" + String.format("%02d", left % 60) : "waiting for players";
+        }
+    }
 
     private final ClanMapPlugin plugin;
     private boolean clanTrouble;
@@ -55,7 +62,9 @@ final class Others {
                     || !at.isWorldLoaded()) {
                 return null;
             }
-            return new Boss(String.valueOf(m.get("id")), String.valueOf(m.get("name")), at.clone());
+            return new Boss(String.valueOf(m.get("id")), String.valueOf(m.get("name")), at.clone(),
+                    !"announced".equals(m.get("state")) && !"countdown".equals(m.get("state")),
+                    m.get("startsAt") instanceof Number n ? n.longValue() : 0);
         } catch (ReflectiveOperationException | RuntimeException e) {
             if (!bossTrouble) {
                 bossTrouble = true;

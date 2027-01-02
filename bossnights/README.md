@@ -1,4 +1,4 @@
-# BossNights 1.3.0
+# BossNights 1.4.0
 
 Group boss fights for Paper 26.3 that never damage the world. No resource pack and no other plugin needed.
 
@@ -46,10 +46,17 @@ hurt him, and nobody pays when he can't come. Everything is under `beanboy` in c
 ## Planned boss nights
 
 Fridays and Saturdays at 8 PM Eastern by default, a different boss each time. Everyone is told where 15, 5 and 1 minutes before.
+From then on a bar at the top of everyone's screen counts down and shows the way. At the place it says "<Boss> will spawn here in 4:32", or how many
+players are still missing, and a purple ring marks the ground (`schedule.countdown`).
 The place is a random open spot 400 to 2500 blocks from the spawn of the world, only in land that already exists, away from
 anything players built or lived near, and away from water. The boss waits for 2 players to arrive (1 after 3 minutes) and goes
 home if nobody comes within 15 minutes. With fewer than 2 players online it is skipped, and that boss keeps its turn.
 Everything is under `schedule` in config.yml. An older config.yml gets these settings and the new bosses by itself. Settings missing from it use the values in this version.
+
+## Night
+
+Night falls when the boss appears and lasts until the fight is over, however it ends. Only players within 128 blocks see it (four times
+`arena-radius`). The world's own time goes on, so days, beds, crops and players elsewhere are not affected. `night-sky: false` switches it off.
 
 ## For other plugins
 
