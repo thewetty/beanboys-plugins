@@ -50,16 +50,16 @@ final class Stand {
         if (wearer != null) {
             wearer.addPassenger(entity);
         }
-        viewers.forEach(v -> v.showEntity(plugin, entity));
+        viewers.forEach(v -> show(plugin, v));
     }
 
+    /** Not to the wearer: what is on their back would swing into their first-person view, and the server can't see which view they use. */
     void show(Plugin plugin, Player viewer) {
+        if (viewer.equals(wearer)) {
+            return;
+        }
         viewer.showEntity(plugin, entity);
         age = 0;
-    }
-
-    void hide(Plugin plugin, Player viewer) {
-        viewer.hideEntity(plugin, entity);
     }
 
     /** Changes sent while a viewer's game was still loading the model can get lost, so say everything again soon after. */

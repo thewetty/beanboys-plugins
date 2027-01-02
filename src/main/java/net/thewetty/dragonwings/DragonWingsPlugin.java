@@ -55,13 +55,13 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
     private static final String OTHER_WINGS = "rarewings_on";
 
     /**
-     * The wearer is sent a backpack model with this ending instead of the normal one. A turn shows on their screen
-     * before the backpack can follow, so nothing of that model can be seen from the wearer's own eyes.
+     * The wearer is sent a model with this ending instead of the normal one. A turn shows on their screen before the
+     * backpack or the wings can follow, so nothing of that model can be seen from the wearer's own eyes.
      */
     private static final String OWN = "_own";
 
     /** Who is sent a piece. */
-    private enum Audience { EVERYONE, OTHERS, WEARER }
+    private enum Audience { OTHERS, WEARER }
 
     /** side is 0 for the backpack, +1 or -1 for a wing piece. */
     private record Piece(ItemDisplay display, int side, boolean tip, Audience audience) {}
@@ -262,15 +262,18 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
         wings.lastY = p.getY();
         wings.lastZ = p.getZ();
         worn.put(p.getUniqueId(), wings);
+        // What others see goes first: other plugins take the first they find.
         if (!WINGS.equals(wings.kind)) {
-            // The one for others goes first: other plugins take the first backpack they find.
             wings.pieces.add(new Piece(display(p, wings.kind), 0, false, Audience.OTHERS));
             wings.pieces.add(new Piece(display(p, wings.kind + OWN), 0, false, Audience.WEARER));
         } else {
-            for (int side : new int[] {1, -1}) {
-                String name = side > 0 ? "right" : "left";
-                wings.pieces.add(new Piece(display(p, "wing_inner_" + name), side, false, Audience.EVERYONE));
-                wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true, Audience.EVERYONE));
+            for (Audience audience : Audience.values()) {
+                String end = audience == Audience.WEARER ? OWN : "";
+                for (int side : new int[] {1, -1}) {
+                    String name = (side > 0 ? "right" : "left") + end;
+                    wings.pieces.add(new Piece(display(p, "wing_inner_" + name), side, false, audience));
+                    wings.pieces.add(new Piece(display(p, "wing_tip_" + name), side, true, audience));
+                }
             }
         }
         animate(p, wings, STEP_TICKS);
@@ -324,7 +327,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
             piece.display().setTransformationMatrix(!WINGS.equals(wings.kind)
                     ? WingPose.backpack(sneaking, height, lying, elytra, wings.spread, wings.flight)
                     : WingPose.matrix(piece.side(), piece.tip(), wings.phase, moving ? 1.0 : 0.45,
-                            sneaking, height, lying, scale));
+                            sneaking, height, lying, scale, piece.audience() == Audience.WEARER));
         }
     }
 
@@ -343,7 +346,7 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
 
     private void show(Player viewer, Wings wings, boolean own) {
         for (Piece piece : wings.pieces) {
-            if (piece.audience() == Audience.EVERYONE || own == (piece.audience() == Audience.WEARER)) {
+            if (own == (piece.audience() == Audience.WEARER)) {
                 viewer.showEntity(this, piece.display());
             }
         }

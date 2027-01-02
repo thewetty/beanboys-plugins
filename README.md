@@ -31,7 +31,7 @@ Files:
 
 - `dist/DragonWings-1.6.1.jar`: the plugin
 - `dist/DragonWings-pack.zip`: the resource pack (the back wings use the game's own dragon texture by name; it contains no Mojang artwork)
-- `own_view.py`: makes `<name>_own`, the version of each backpack that only its wearer is sent. A turn shows on your screen before the backpack can follow, so that version has no face you could see from your own eyes.
+- `own_view.py`: makes `<name>_own`, the version of each backpack and wing that only its wearer is sent. A turn shows on your screen before they can follow, so that version has no face you could see from your own eyes. In F5 it looks the same from behind; from the front your own wings don't show. Used by RareWings too.
 - `make_pack.py`: rebuilds the pack, for example `python3 make_pack.py pack-src DragonWings-pack.zip` (needs Pillow)
 
 Another plugin can put the metadata key `rarewings_on` on a player to make the dragon wings (not a backpack) step aside for wings of its own.

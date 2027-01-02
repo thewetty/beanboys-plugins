@@ -1,6 +1,7 @@
 package net.thewetty.dragonwings;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Works out where each of the four wing pieces sits.
@@ -22,9 +23,11 @@ final class WingPose {
      * @param phase position in the flap cycle, in radians
      * @param height the player's current hitbox height
      * @param lying  how the game tips the body over while swimming or crawling
+     * @param own    true for the pair that only the wearer is sent. It folds a little less far back, so that their eyes
+     *               are always in front of it, where that pair has nothing to see
      */
     static Matrix4f matrix(int side, boolean tip, double phase, double strength,
-                           boolean sneaking, float height, Matrix4f lying, float scale) {
+                           boolean sneaking, float height, Matrix4f lying, float scale, boolean own) {
         float flap = (float) (Math.sin(phase) * strength);
         float tipFlap = (float) (Math.sin(phase - 0.9) * strength);
 
@@ -32,21 +35,53 @@ final class WingPose {
         float y = sneaking ? 1.00f : 1.25f;
         float z = sneaking ? 0.32f : 0.17f;
 
-        // Displays ride at the top of the hitbox, so come down to the feet first.
-        Matrix4f m = new Matrix4f().rotateY((float) Math.PI).translate(0, -height, 0)
-                .mul(lying).translate(side * 0.10f, y, z);
+        // From the feet to the shoulder.
+        Matrix4f m = new Matrix4f().translate(side * 0.10f, y, own ? z + OWN_BACK : z);
         if (sneaking) {
             m.rotateX((float) Math.toRadians(25));
         }
         // Sweep backwards, then lift the leading bone.
-        m.rotateY((float) Math.toRadians(-side * (28 + 22 * flap)));
+        sweep(m, side, 28 + 22 * flap, sneaking, own);
         m.rotateZ((float) Math.toRadians(side * (32 + 6 * flap)));
         if (tip) {
             m.translate(side * PIECE * scale, 0, 0);
-            m.rotateY((float) Math.toRadians(-side * (10 + 18 * tipFlap)));
+            sweep(m, side, 10 + 18 * tipFlap, sneaking, own);
             m.rotateZ((float) Math.toRadians(-side * (48 - 6 * tipFlap)));
         }
+        // Displays ride at the top of the hitbox, so come down to the feet first.
+        m = new Matrix4f().rotateY((float) Math.PI).translate(0, -height, 0).mul(lying).mul(m);
         return m.scale(scale).rotateY((float) -Math.PI);
+    }
+
+    /** The wearer's own wings sit this much further out, and their eyes stay at least this far in front of them. */
+    private static final float OWN_BACK = 0.03f;
+    private static final float OWN_CLEAR = 0.05f;
+
+    /**
+     * Folds a wing piece backwards. For the wearer's own pair it stops before the eyes would get behind the wing.
+     * The heights also cover the moment of starting or ending a sneak, when the game moves the eyes and the top of the
+     * hitbox before the server hears of it.
+     */
+    private static void sweep(Matrix4f m, int side, float degrees, boolean sneaking, boolean own) {
+        if (own && !clear(m, side, degrees, sneaking)) {
+            float low = 0;
+            for (int i = 0; i < 8; i++) {
+                float middle = (low + degrees) / 2;
+                if (clear(m, side, middle, sneaking)) {
+                    low = middle;
+                } else {
+                    degrees = middle;
+                }
+            }
+            degrees = low;
+        }
+        m.rotateY((float) Math.toRadians(-side * degrees));
+    }
+
+    private static boolean clear(Matrix4f m, int side, float degrees, boolean sneaking) {
+        Matrix4f back = new Matrix4f(m).rotateY((float) Math.toRadians(-side * degrees)).invert();
+        return back.transformPosition(new Vector3f(0, sneaking ? 0.97f : 1.57f, 0)).z < -OWN_CLEAR
+                && back.transformPosition(new Vector3f(0, sneaking ? 1.32f : 1.92f, 0)).z < -OWN_CLEAR;
     }
 
     /** One pixel of the player model, in blocks. */

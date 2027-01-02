@@ -1,5 +1,5 @@
 name: BedrockModels
-version: '1.4.0'
+version: '1.4.1'
 main: net.thewetty.bedrockmodels.BedrockModelsPlugin
 api-version: '1.21'
 description: Shows the BeanBoys custom models to Bedrock players who join through Geyser.

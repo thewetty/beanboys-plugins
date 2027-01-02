@@ -57,7 +57,11 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
     /** While a player has this, DragonWings leaves its own wings off them. Never saved. */
     private static final String ON = "rarewings_on";
 
-    private record Piece(ItemDisplay display, int side, boolean tip) {}
+    /**
+     * own is for the pair that only the wearer is sent. A turn shows on their screen before the wings can follow, so
+     * nothing of that pair can be seen from the wearer's own eyes.
+     */
+    private record Piece(ItemDisplay display, int side, boolean tip, boolean own) {}
 
     private static final class Wings {
         final List<Piece> pieces = new ArrayList<>();
@@ -65,6 +69,7 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
         double phase;
         float bodyYaw;
         float swim;
+        boolean hiddenFromSelf;
         double lastX;
         double lastZ;
 
@@ -134,7 +139,7 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
     public void onPack(PlayerResourcePackStatusEvent e) {
         if (e.getID().equals(packId) && e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
             packLoaded.add(e.getPlayer().getUniqueId());
-            worn.values().forEach(w -> show(e.getPlayer(), w));
+            worn.forEach((wearer, w) -> show(e.getPlayer(), w, wearer));
         }
     }
 
@@ -214,6 +219,16 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
             for (Piece piece : wings.pieces) {
                 piece.display().setRotation(yaw, 0f);
             }
+            // A swimming body lies right in front of the wearer's camera. It is upright again when swim is back at 0.
+            boolean ahead = p.getPose() == Pose.SWIMMING || wings.swim > 0 || p.isRiptiding();
+            if (ahead != wings.hiddenFromSelf) {
+                wings.hiddenFromSelf = ahead;
+                if (ahead) {
+                    wings.pieces.forEach(piece -> p.hideEntity(this, piece.display()));
+                } else if (packLoaded.contains(id)) {
+                    show(p, wings, id);
+                }
+            }
             if (tick % STEP_TICKS == 0) {
                 animate(p, wings);
             }
@@ -263,15 +278,18 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
         wings.lastX = p.getX();
         wings.lastZ = p.getZ();
         worn.put(p.getUniqueId(), wings);
-        for (int side : new int[] {1, -1}) {
-            String name = side > 0 ? "right" : "left";
-            wings.pieces.add(new Piece(display(p, tier.id() + "_inner_" + name), side, false));
-            wings.pieces.add(new Piece(display(p, tier.id() + "_tip_" + name), side, true));
+        // What others see goes first: other plugins take the first they find.
+        for (boolean own : new boolean[] {false, true}) {
+            for (int side : new int[] {1, -1}) {
+                String name = (side > 0 ? "right" : "left") + (own ? "_own" : "");
+                wings.pieces.add(new Piece(display(p, tier.id() + "_inner_" + name), side, false, own));
+                wings.pieces.add(new Piece(display(p, tier.id() + "_tip_" + name), side, true, own));
+            }
         }
         animate(p, wings);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (packLoaded.contains(viewer.getUniqueId())) {
-                show(viewer, wings);
+                show(viewer, wings, p.getUniqueId());
             }
         }
         return wings;
@@ -314,12 +332,12 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
         return false;
     }
 
-    private Matrix4f piece(Player p, Wings wings, int side, boolean tip) {
+    private Matrix4f piece(Player p, Wings wings, int side, boolean tip, boolean own) {
         boolean moving = p.isSprinting() || !((Entity) p).isOnGround();
         boolean spinning = p.isRiptiding();
         Matrix4f lying = WingPose.lying(spinning ? 1f : wings.swim, spinning || p.isInWater(), p.getPitch(), p.getPose() == Pose.SWIMMING);
         return WingPose.piece(side, tip, wings.phase, moving ? 1.0 : 0.45, p.getPose() == Pose.SNEAKING, lying, wings.tier.scale,
-                hasBackpack(p) ? 0.36f : 0.10f);
+                hasBackpack(p) ? 0.36f : 0.10f, own);
     }
 
     private void animate(Player p, Wings wings) {
@@ -330,12 +348,20 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
         float height = (float) p.getHeight();
         for (Piece piece : wings.pieces) {
             piece.display().setInterpolationDelay(0);
-            piece.display().setTransformationMatrix(WingPose.forDisplay(piece(p, wings, piece.side(), piece.tip()), height));
+            piece.display().setTransformationMatrix(WingPose.forDisplay(piece(p, wings, piece.side(), piece.tip(), piece.own()), height));
         }
     }
 
-    private void show(Player viewer, Wings wings) {
-        wings.pieces.forEach(piece -> viewer.showEntity(this, piece.display()));
+    private void show(Player viewer, Wings wings, UUID wearer) {
+        boolean own = viewer.getUniqueId().equals(wearer);
+        if (own && wings.hiddenFromSelf) {
+            return;
+        }
+        for (Piece piece : wings.pieces) {
+            if (piece.own() == own) {
+                viewer.showEntity(this, piece.display());
+            }
+        }
     }
 
     private void remove(UUID id) {
@@ -393,7 +419,7 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
         Vector3f v;
         float yaw;
         if (wings != null) {
-            v = WingPose.spot(piece(p, wings, side, true), side, along, down * 0.8f);
+            v = WingPose.spot(piece(p, wings, side, true, false), side, along, down * 0.8f);
             yaw = wings.bodyYaw;
         } else if (p.isGliding()) {
             // The body lies along the way they look: spread out sideways, a little behind the shoulders.
@@ -505,7 +531,7 @@ public final class RareWingsPlugin extends JavaPlugin implements Listener {
             Wings wings = worn.get(p.getUniqueId());
             if (wings != null && viewer.isOnline() && packLoaded.contains(viewer.getUniqueId())) {
                 wings.pieces.forEach(piece -> viewer.hideEntity(this, piece.display()));
-                show(viewer, wings);
+                show(viewer, wings, p.getUniqueId());
             }
         }, 5L);
     }

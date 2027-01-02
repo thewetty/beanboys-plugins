@@ -9,7 +9,13 @@ def path(p):
     p = os.path.join(out, p); os.makedirs(os.path.dirname(p) or '.', exist_ok=True); return p
 def put(p, data): json.dump(data, open(path(p), 'w'), indent=1)
 put('pack.mcmeta', {"pack": {"description": "Wings you can earn", "min_format": [97, 0], "max_format": [97, 1]}})
-def piece(name, side, model):
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import own_view                       # what the wearer is sent of their own wings
+SCALE = {"dragon": .65, "amethyst": .67, "void": .71, "starfall": .75}        # as in Tier.java
+def piece(name, side, model, own=False):
+    if not own:
+        tier, part = name.split('_')
+        piece(name, side + '_own', own_view.own(model, own_view.wing_eyes(1 if side == "right" else -1, part == "tip", SCALE[tier], (.1, .36))), True)
     put(f'{NS}/models/item/{name}_{side}.json', model)
     put(f'{NS}/items/{name}_{side}.json', {"model": {"type": "minecraft:model", "model": f"rarewings:item/{name}_{side}"}})
 

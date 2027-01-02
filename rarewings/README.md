@@ -1,4 +1,4 @@
-# RareWings 1.0.0
+# RareWings 1.0.1
 
 A Paper 26.3 plugin with very rare wings that players earn. They are only for show: no flight, no armour, no chest slot.
 
@@ -18,12 +18,13 @@ Every number is in `config.yml`; `wings reload` applies changes. A weekly quest 
 ## Works with
 Needs BossNights and CommunityQuests to earn anything. Without them, ops can still give wings.
 - With an elytra on, the big wings give way and the elytra takes their colours. The trails stay.
+- The wearer is sent a pair of their own (`_own`), which never shows in first person. They see it in F5 from behind, not from the front, and not while they swim. Everyone else sees the normal pair.
 - DragonWings: a backpack sits between the wings. Somebody who has the dragon wings from DragonWings keeps them, and can choose a pair they earned with `/wings wear`.
 - BedrockModels 1.4.0 shows the wings to Bedrock players. The colours on an elytra are for Java only.
 - BeanMenu shows a page for it by itself.
 
 ## Install
-Put `dist/RareWings-1.0.0.jar` in `plugins/` and restart. Players get a second small resource pack beside any other (240 KB) and see no wings if they refuse it. Undo: with Minecraft stopped, remove the jar. Progress is kept in `plugins/RareWings/data.yml`.
+Put `dist/RareWings-1.0.1.jar` in `plugins/` and restart. Players get a second small resource pack beside any other (240 KB) and see no wings if they refuse it. Undo: with Minecraft stopped, remove the jar. Progress is kept in `plugins/RareWings/data.yml`.
 
 ## Building
 Java 25 and Maven. `python3 make_pack.py pack dist/RareWings-pack.zip` draws the models and textures. Then put the pack's address and SHA-1 in `src/main/resources/config.yml` and run `mvn package`. Built for the 26.3 pack format, so test it again before a game update.

@@ -82,7 +82,6 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         float spread;
         float flight;
         Location last;
-        boolean hiddenFromSelf;
     }
 
     private static final class Boss {
@@ -470,15 +469,6 @@ public final class BedrockModelsPlugin extends JavaPlugin implements Listener {
         if (w.stand != null) {
             w.stand.turn(display.getYaw(), viewerIds);
             geyser.pose(w.stand.id(), pose(p, w), viewerIds);
-            // In first person a gliding player's back is right in front of the camera.
-            if (p.isGliding() != w.hiddenFromSelf && viewerIds.contains(p.getUniqueId())) {
-                w.hiddenFromSelf = p.isGliding();
-                if (w.hiddenFromSelf) {
-                    w.stand.hide(this, p);
-                } else {
-                    w.stand.show(this, p);
-                }
-            }
         }
     }
 

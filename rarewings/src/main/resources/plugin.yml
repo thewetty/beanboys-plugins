@@ -1,5 +1,5 @@
 name: RareWings
-version: 1.0.0
+version: 1.0.1
 main: net.thewetty.rarewings.RareWingsPlugin
 api-version: '26.3'
 description: Cosmetic wings that players earn from boss nights and community quests
