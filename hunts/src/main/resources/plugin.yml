@@ -1,5 +1,5 @@
 name: Hunts
-version: 1.1.0
+version: 1.2.0
 main: net.thewetty.hunts.HuntsPlugin
 api-version: '26.3'
 description: Crew hunts in unexplored places, and gear beyond the normal limit

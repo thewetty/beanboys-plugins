@@ -161,9 +161,12 @@ final class Treasure implements Listener, TabExecutor {
                 at.getWorld().dropItemNaturally(at, item(k, 1));
                 if (k == Kind.DRAGONBALL) {
                     shout(p, "on a monster");
+                    at.getWorld().playSound(at, Sound.ITEM_TRIDENT_THUNDER, 1, 1.2f);
+                    at.getWorld().playSound(at, Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
                 } else {
                     p.sendActionBar(Menus.plain("A meteor fell out!", k.colour));
-                    p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1, 0.6f);
+                    at.getWorld().playSound(at, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1.5f, 1.2f);
+                    at.getWorld().playSound(at, Sound.BLOCK_BELL_USE, 1, 1.6f);
                 }
             }
         }
@@ -342,7 +345,7 @@ final class Treasure implements Listener, TabExecutor {
         } else if (s instanceof Player p) {
             open(p);
         } else {
-            s.sendMessage("/treasure give <player> <meteor|dragonball> [number] | places | again | move confirm");
+            s.sendMessage("/treasure give <player> <meteor|dragonball> [number] | places | again | move confirm | grinders [forget]");
         }
         return true;
     }
@@ -365,6 +368,14 @@ final class Treasure implements Listener, TabExecutor {
                 give(to, k, n);
                 s.sendMessage("Gave " + to.getName() + " " + k.count(n) + ".");
             }
+            case "grinders" -> {
+                if (a.length > 1 && a[1].equalsIgnoreCase("forget")) {
+                    plugin.grinders.forget();
+                    s.sendMessage("All forgotten. Real ones are noticed again by themselves.");
+                } else {
+                    plugin.grinders.list().forEach(s::sendMessage);
+                }
+            }
             case "places" -> squamas.list().forEach(s::sendMessage);
             case "again" -> {
                 squamas.again();
@@ -378,14 +389,14 @@ final class Treasure implements Listener, TabExecutor {
                     s.sendMessage("This forgets every squama's place and looks for new ones. Type /treasure move confirm");
                 }
             }
-            default -> s.sendMessage("/treasure give <player> <meteor|dragonball> [number] | places | again | move confirm");
+            default -> s.sendMessage("/treasure give <player> <meteor|dragonball> [number] | places | again | move confirm | grinders [forget]");
         }
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
         boolean op = s.hasPermission("hunts.admin");
-        List<String> all = a.length == 1 ? op ? List.of("squamas", "give", "places", "again", "move") : List.of("squamas")
+        List<String> all = a.length == 1 ? op ? List.of("squamas", "give", "places", "again", "move", "grinders") : List.of("squamas")
                 : a.length == 2 && op && a[0].equals("give") ? null : a.length == 3 && op && a[0].equals("give") ? List.of("meteor", "dragonball") : List.of();
         return all == null ? null : all.stream().filter(x -> x.startsWith(a[a.length - 1].toLowerCase(java.util.Locale.ROOT))).toList();
     }

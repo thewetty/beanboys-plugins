@@ -11,11 +11,16 @@ dragonballs: [1, 2, 0]
 meteors-per-level: 1
 
 # ---- Where they come from --------------------------------------------------
-# Monsters: one in this many. Spawners, endermen and boss fights don't count, and at most one monster every 5 seconds does.
+# Monsters: one in this many. Mob grinders (below), endermen and boss fights don't count, and at most one monster every 5 seconds does.
 # most: at most this many a day for each player.
 monsters:
   meteor: {one-in: 60, most: 10}
   dragonball: {one-in: 1500, most: 1}
+# What is not hunting. Spawners, raids, split slimes and portal farms never count.
+# own-damage: percent of its health a player has to take off a monster, so fall and drowning traps don't count.
+# quiet: how many may die within about 24 blocks before monsters there stop counting for a while. Kills are forgotten by half each hour.
+# farm: from this many on, the place is remembered as a grinder until nothing died there for so many days.
+grinders: {own-damage: 50, quiet: 8, farm: 60, days: 14}
 # Everyone who helped. dragonball: chance in percent, for hunts times the danger level. Meteors too.
 hunt: {meteors: 2, dragonball: 3}
 boss: {meteors: 2, dragonball: 10}

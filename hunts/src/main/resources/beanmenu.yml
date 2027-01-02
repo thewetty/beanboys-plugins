@@ -39,7 +39,8 @@ sections:
     about:
       - "Find meteors and dragonballs, then sell them for beans, trade them, or spend them on your gear."
     guide:
-      - "Meteors drop from monsters now and then. Hunts and bosses give them too. Dragonballs are much rarer."
+      - "Meteors drop from monsters now and then. Hunts and bosses give them too. Dragonballs are much rarer. Listen for the sound."
+      - "Mob grinders give neither. Go out and hunt: the same spot stops paying after a few kills."
       - "Meteors raise the enchantments your gear already has, up to the normal limit. Level 5 costs 5 meteors, and it always works."
       - "Dragonballs go past the normal limit: 1 for the first step, 2 for the second. The third takes shards from hunts."
       - ""
@@ -56,4 +57,5 @@ sections:
       - {label: "Give a meteor", icon: "fire_charge fireball", show: "treasure give {player} meteor"}
       - {label: "Give a dragonball", icon: "magma_cream", show: "treasure give {player} dragonball"}
       - {label: "Squama places", icon: "filled_map map_filled", show: "treasure places"}
+      - {label: "Mob grinders", icon: "iron_sword", show: "treasure grinders"}
       - {label: "Bring squamas back", icon: "clock_00 clock_item", show: "treasure again"}

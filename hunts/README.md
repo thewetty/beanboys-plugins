@@ -1,4 +1,4 @@
-# Hunts 1.1.0
+# Hunts 1.2.0
 
 What to do after the elytra, for Paper 26.3. Crews follow a compass to a structure in land nobody has generated, choose a danger level and win shards. Shards take gear past the normal enchantment limit, and higher danger needs that gear. No resource pack, and nothing it does places or breaks a block.
 
@@ -17,6 +17,8 @@ BossNights 1.3.0 or later: everyone who hit a beaten boss gets 2 shards. Anvils 
 ## Meteors, dragonballs and squamas (1.1.0)
 Modelled on Conquer Online 2. Settings in `treasure.yml`.
 - **Meteors** drop from monsters (1 in 60, at most 10 a day), hunts, bosses and squamas. In `/hunts upgrade` they raise an enchantment the item already has, up to the normal limit: as many meteors as the new level. It never fails.
+- **Mob grinders pay nothing** (1.2.0). A monster counts only if it came by itself, a player did at least half of the damage, and no more than 8 died around there lately. Places with 60 kills are remembered in `grinders.yml`. Settings: `grinders` in `treasure.yml`.
+- A meteor or dragonball falling from a monster has its own sound, heard by everyone near.
 - **Dragonballs** are rare. They pay for the first step above normal (1) and the second (2) instead of shards. The third step takes shards only.
 - `/treasure`, or using one: sell a meteor for 15 beans or a dragonball for 600 (BeanBank), or melt 40 meteors into a dragonball. They are ordinary items, so trading and the market work.
 - **Squamas** are golden sparks on the ground at 24 places around spawn, all back every day at 6 PM Eastern. First to step on one gets beans, a meteor or a dragonball; 6 a day each. `/treasure squamas` tells how far the nearest is.
@@ -33,6 +35,7 @@ Modelled on Conquer Online 2. Settings in `treasure.yml`.
 | `/treasure`, `/treasure squamas` | everyone | Sell and melt; the nearest squama |
 | `/treasure give <player> <meteor\|dragonball> [number]` | ops | Give some |
 | `/treasure places`, `again`, `move confirm` | ops | Where squamas are; bring them all back today; find new places |
+| `/treasure grinders [forget]` | ops | Known mob grinders, or forget them all |
 | `/hunts give <player>` | ops | Give a compass |
 | `/hunts shards <player> <number>` | ops | Add shards, or take them with a minus |
 | `/hunts danger <player> <highest beaten>` | ops | Open danger levels for someone |

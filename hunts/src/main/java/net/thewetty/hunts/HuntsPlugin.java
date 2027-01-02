@@ -63,6 +63,7 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
     Sites finder;
     Menus menus;
     Treasure treasure;
+    Grinders grinders;
     List<Place> places = List.of();
     List<Hunt.Danger> dangers = List.of();
     final Set<Hunt> hunts = new HashSet<>();
@@ -81,9 +82,10 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
         menus = new Menus(this);
         treasure = new Treasure(this);
         getDataFolder().mkdirs();
+        grinders = new Grinders(this);
         read();
         getCommand("treasure").setExecutor(treasure);
-        for (Listener l : List.of(this, gear, menus, treasure)) {
+        for (Listener l : List.of(this, gear, menus, treasure, grinders)) {
             getServer().getPluginManager().registerEvents(l, this);
         }
         listenToBosses();
@@ -247,15 +249,18 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onKill(EntityDeathEvent e) {
         Player p = e.getEntity().getKiller();
-        if (p == null || !(e.getEntity() instanceof Enemy) || e.getEntity() instanceof Enderman || e.getEntity().fromMobSpawner()
-                || e.getEntity().getScoreboardTags().stream().anyMatch(t -> t.equals(TAG) || t.startsWith("bossnights_"))) {
+        if (p == null || !(e.getEntity() instanceof Enemy) || e.getEntity().getScoreboardTags().stream().anyMatch(t -> t.equals(TAG) || t.startsWith("bossnights_"))) {
+            return;
+        }
+        boolean hunted = grinders.hunted(e.getEntity());
+        if (e.getEntity() instanceof Enderman || e.getEntity().fromMobSpawner()) {
             return;
         }
         long now = System.currentTimeMillis();
         if (now - lastMonster.getOrDefault(p.getUniqueId(), 0L) >= 5000) {
             lastMonster.put(p.getUniqueId(), now);
             search(p, "monster");
-            if (Hunt.fights(p) && p.hasPermission("hunts.play")) {
+            if (hunted && Hunt.fights(p) && p.hasPermission("hunts.play")) {
                 treasure.monster(p, e.getEntity().getLocation());
             }
         }
@@ -340,7 +345,7 @@ public final class HuntsPlugin extends JavaPlugin implements Listener {
         return e instanceof LivingEntity l && l.getScoreboardTags().contains(TAG) ? hunts.stream().filter(h -> h.ours(l)).findFirst().orElse(null) : null;
     }
 
-    private static Entity source(Entity damager) {
+    static Entity source(Entity damager) {
         return damager instanceof Projectile pr && pr.getShooter() instanceof Entity by ? by : damager instanceof Tameable t && t.getOwner() instanceof Player o ? o : damager;
     }
 
