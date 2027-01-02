@@ -195,7 +195,8 @@ public final class DragonWingsPlugin extends JavaPlugin implements Listener {
             boolean gliding = p.isGliding();
             wings.glideTicks = gliding ? wings.glideTicks + 1 : 0;
             // In first person the back of a gliding or swimming player is right in front of the camera.
-            boolean ahead = gliding || p.getPose() == Pose.SWIMMING && !WINGS.equals(wings.kind);
+            // After a swim it stays hidden until the body is upright again.
+            boolean ahead = gliding || p.getPose() == Pose.SWIMMING || wings.swim > 0 || p.isRiptiding();
             hideFromSelf(p, wings, ahead && getConfig().getBoolean("hide-own-while-gliding", true));
             // A gliding body tilts quickly, so follow it every tick.
             if (gliding || tick % STEP_TICKS == 0) {

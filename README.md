@@ -23,13 +23,13 @@ Small custom Paper 26.3 plugins for the Beanboys Minecraft server. Each one work
 A small Paper 26.3 plugin that shows cosmetics on the players named in its config. Nobody can equip them in game, they don't use the chest slot and they don't give flight.
 
 - **Ender Dragon wings** that flap. When a wearer puts on an elytra, the back wings give way and the elytra itself takes on a dragon look.
-- **Teddy bear backpack**, which stays on with an elytra: it rests on the folded wings, and lies on the wearer's back in flight. While you glide or swim, your own backpack is hidden from your own screen because it would cover the view; `hide-own-while-gliding: false` in the config changes that.
+- **Teddy bear backpack**, which stays on with an elytra: it rests on the folded wings, and lies on the wearer's back in flight. While you glide or swim, your own backpack or wings are hidden from your own screen because they would cover the view; `hide-own-while-gliding: false` in the config changes that.
 - **Rupert the robot backpack** and **beer cooler backpack**, which do the same. Any other backpack model in the pack can be given to players under `backpacks` in the config.
 - **Join gags**: a random chat line and sounds when a chosen player joins.
 
 Files:
 
-- `dist/DragonWings-1.6.0.jar`: the plugin
+- `dist/DragonWings-1.6.1.jar`: the plugin
 - `dist/DragonWings-pack.zip`: the resource pack (the back wings use the game's own dragon texture by name; it contains no Mojang artwork)
 - `own_view.py`: makes `<name>_own`, the version of each backpack that only its wearer is sent. A turn shows on your screen before the backpack can follow, so that version has no face you could see from your own eyes.
 - `make_pack.py`: rebuilds the pack, for example `python3 make_pack.py pack-src DragonWings-pack.zip` (needs Pillow)

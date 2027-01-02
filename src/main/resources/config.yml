@@ -11,7 +11,7 @@ backpacks:
   rupert_backpack: []
   beer_cooler: []
 
-# Backpacks stay on with an elytra. While you glide or swim, your own backpack is hidden
+# Backpacks stay on with an elytra. While you glide or swim, your own backpack or wings are hidden
 # from your own screen, because it would cover the view. Everyone else still sees it.
 hide-own-while-gliding: true
 
